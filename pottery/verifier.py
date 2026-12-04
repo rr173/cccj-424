@@ -53,6 +53,11 @@ class Artifacts:
     recall_state: Dict[str, Any] = field(default_factory=dict)
     recall_events: List[Dict[str, Any]] = field(default_factory=list)
     report: Optional[Dict[str, Any]] = field(default=None)
+    settlement_state: Dict[str, Any] = field(default_factory=dict)
+    settlement_events: List[Dict[str, Any]] = field(default_factory=list)
+    bank_rows: List[Dict[str, Any]] = field(default_factory=list)
+    bank_events: List[Dict[str, Any]] = field(default_factory=list)
+    bank_account: Optional[Dict[str, Any]] = None
 
     @property
     def orders(self) -> Dict[str, Dict[str, Any]]:
@@ -87,8 +92,32 @@ def load_artifacts(scenario_dir: Path | str) -> Artifacts:
     report = read_json(d / "report.json", default=None)
     recall_state = read_json(d / "recall" / "recall_state.json", default={}) or {}
     recall_events = _read_jsonl(d / "recall" / "recall_events.jsonl")
+
+    settlement_state = read_json(d / "settlement" / "settlement_state.json",
+                                 default={}) or {}
+    settlement_events = _read_jsonl(d / "settlement" / "settlement_events.jsonl")
+    bank_rows: List[Dict[str, Any]] = []
+    bank_events: List[Dict[str, Any]] = []
+    bank_account: Optional[Dict[str, Any]] = None
+    bdb = d / "bank" / "bank.db"
+    if bdb.exists():
+        conn = sqlite3.connect(str(bdb))
+        conn.row_factory = sqlite3.Row
+        try:
+            bank_rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM bank_payments ORDER BY processed_tick")]
+            bank_events = [dict(r) for r in conn.execute(
+                "SELECT * FROM bank_events ORDER BY id")]
+            acc = conn.execute("SELECT * FROM bank_account WHERE id=1").fetchone()
+            bank_account = dict(acc) if acc else None
+        except sqlite3.Error:
+            pass
+        finally:
+            conn.close()
     return Artifacts(d, messages, coord, coord_events, workshops, ws_events,
-                     mail_rows, mail_events, recall_state, recall_events, report)
+                     mail_rows, mail_events, recall_state, recall_events, report,
+                     settlement_state, settlement_events, bank_rows, bank_events,
+                     bank_account)
 
 
 def _quote_map(a: Artifacts) -> Dict[str, Dict[str, Any]]:
@@ -287,17 +316,20 @@ def verify_directory(scenario_dir: Path | str) -> List[Check]:
                           f"锁定组合 total={lq['total']} sig={locked_sig}")
         checks.append(chk(f"V08-selection-optimal:{oid}:{rid}", opt_ok, opt_detail))
 
-    # ---------- V09 重放被拒 ----------
-    injects = [r for r in a.messages if r.get("event") == "replay_inject"]
+    # ---------- V09 旧报价回复重放被拒（其他消息类型的重放由各自服务的
+    #            幂等检查覆盖，例如剧本7 的银行回执重放由 V18/V19 与 S7-15 验证） ----------
+    injects = [r for r in a.messages if r.get("event") == "replay_inject"
+               and r.get("type") == "quote_reply"]
     rejected_replays = [e for e in a.coord_events
                         if e.get("kind") == "reply_rejected" and e.get("replay")]
     if injects:
         checks.append(chk("V09-replay-old-reply-rejected",
                           len(rejected_replays) >= len(injects),
-                          f"注入重放 {len(injects)} 次；协调器记录 replay 拒绝 "
+                          f"注入旧报价重放 {len(injects)} 次；协调器记录 replay 拒绝 "
                           f"{len(rejected_replays)} 条"))
     else:
-        checks.append(chk("V09-replay-old-reply-rejected", True, "本剧本未注入重放（跳过）"))
+        checks.append(chk("V09-replay-old-reply-rejected", True,
+                           "本剧本未注入旧报价回复重放（跳过；非报价类重放另由对应幂等不变量覆盖）"))
 
     # ---------- V10 故障恢复未承诺 → 双片全释放 ----------
     for oid, o in orders.items():
@@ -432,6 +464,182 @@ def verify_directory(scenario_dir: Path | str) -> List[Check]:
                     checks.append(chk(
                         f"V16-intercepted-order-not-completed:{p['order_id']}", False,
                         f"订单 {p['order_id']} 含被拦截命中片 {p['parcel_id']} 却为 COMPLETED"))
+
+    # ---------- V17–V20 工坊货款结算 + 独立银行台账（仅有结算台账的运行执行） ----------
+    ss = a.settlement_state or {}
+    sv_revenue = ss.get("revenue", {}) or {}
+    sv_refunds = ss.get("refunds", {}) or {}
+    sv_payments = ss.get("payments", {}) or {}
+    sv_links = ss.get("offset_links", []) or []
+    if sv_revenue or sv_refunds or sv_payments:
+        mail_by_pid = {r["parcel_id"]: r for r in a.mail_rows if r.get("parcel_id")}
+        sent_by_pid = {pid: r for pid, r in mail_by_pid.items() if r.get("status") == "sent"}
+
+        # ---------- V17 收入权威：只认 mail.db sent、每包裹一次、金额=原锁定价 ----------
+        v17_bad: List[str] = []
+        for pid, ln in sv_revenue.items():
+            m = sent_by_pid.get(pid)
+            if m is None:
+                v17_bad.append(f"{pid}: 结算有收入但 mail.db 非 sent/不存在")
+                continue
+            if int(ln.get("amount", -1)) != int(m.get("locked_price", -2)):
+                v17_bad.append(f"{pid}: 结算收入 {ln.get('amount')} != 邮寄锁价 "
+                               f"{m.get('locked_price')}（原收入不可改写）")
+            if ln.get("ws_id") != m.get("ws_id"):
+                v17_bad.append(f"{pid}: 工坊归属不一致 "
+                               f"{ln.get('ws_id')} vs {m.get('ws_id')}")
+        # 所有已确认寄出的包裹都必须恰好有一笔收入（ingest 全量幂等入账）
+        missing_rev = sorted(set(sent_by_pid) - set(sv_revenue))
+        duplicate_rev = len(sv_revenue) != len(set(sv_revenue))
+        checks.append(chk(
+            "V17-settlement-revenue-from-sent-parcels-once-at-locked-price",
+            not v17_bad and not missing_rev and not duplicate_rev,
+            f"结算收入 {len(sv_revenue)} 笔，mail.db sent 包裹 {len(sent_by_pid)} 个；"
+            f"违规 {v17_bad[:3]}；未入账 sent 包裹 {missing_rev[:3]}"))
+
+        # ---------- V18 台账守恒：逐包裹资金身份、抵扣链接、退款上限、预留/到账重算 ----------
+        v18_bad: List[str] = []
+        link_by_refund: Dict[str, int] = {}
+        link_by_parcel: Dict[str, int] = {}
+        for lk in sv_links:
+            amt = int(lk.get("amount", 0))
+            link_by_refund[lk["refund_id"]] = link_by_refund.get(lk["refund_id"], 0) + amt
+            link_by_parcel[lk["parcel_id"]] = link_by_parcel.get(lk["parcel_id"], 0) + amt
+            if lk["refund_id"] not in sv_refunds or lk["parcel_id"] not in sv_revenue:
+                v18_bad.append(f"链接 {lk.get('link_id')} 引用不存在的退款/包裹")
+        for rid, r in sv_refunds.items():
+            amt = int(r["amount"]); rec = int(r.get("recovered", 0))
+            if rec > amt or rec != link_by_refund.get(rid, 0):
+                v18_bad.append(f"退款 {rid}: recovered={rec} 与链接合计 "
+                               f"{link_by_refund.get(rid, 0)} 不一致")
+            # 同一原包裹累计退款不得超过其收入
+            parcel_refund_sum = sum(int(x["amount"]) for x in sv_refunds.values()
+                                   if x.get("parcel_id") == r["parcel_id"])
+            rev_amt = int(sv_revenue[r["parcel_id"]]["amount"]) \
+                if r.get("parcel_id") in sv_revenue else -1
+            if parcel_refund_sum > rev_amt:
+                v18_bad.append(f"退款 {rid}: 包裹 {r['parcel_id']} 累计退款 "
+                               f"{parcel_refund_sum} > 收入 {rev_amt}")
+        for pid, ln in sv_revenue.items():
+            amount = int(ln["amount"]); off = int(ln.get("offset", 0))
+            resv = int(ln.get("reserved", 0)); arr = int(ln.get("arrived", 0))
+            if off < 0 or resv < 0 or arr < 0 or off + resv + arr > amount:
+                v18_bad.append(f"收入 {pid}: 资金分项越界 "
+                               f"amount={amount} offset={off} reserved={resv} arrived={arr}")
+            if off != link_by_parcel.get(pid, 0):
+                v18_bad.append(f"收入 {pid}: offset={off} 与抵扣链接合计 "
+                               f"{link_by_parcel.get(pid, 0)} 不一致")
+            recomputed_reserved = sum(
+                int(a["amount"]) for p in sv_payments.values()
+                if p.get("status") == "in_flight"
+                for a in p.get("allocations", []) if a.get("parcel_id") == pid)
+            if resv != recomputed_reserved:
+                v18_bad.append(f"收入 {pid}: reserved={resv} 与在途付款分配合计 "
+                               f"{recomputed_reserved} 不一致")
+            recomputed_arrived = sum(
+                int(a.get("arrived", 0)) for p in sv_payments.values()
+                if p.get("status") == "settled"
+                for a in p.get("arrivals", []) if a.get("parcel_id") == pid)
+            if arr != recomputed_arrived:
+                v18_bad.append(f"收入 {pid}: arrived={arr} 与已结清付款到账拆分合计 "
+                               f"{recomputed_arrived} 不一致")
+        for pid, p in sv_payments.items():
+            alloc_sum = sum(int(a["amount"]) for a in p.get("allocations", []))
+            if alloc_sum != int(p["arranged_amount"]):
+                v18_bad.append(f"付款 {pid}: 分配合计 {alloc_sum} != 安排 "
+                               f"{p['arranged_amount']}")
+            for al in p.get("allocations", []):
+                if al.get("parcel_id") not in sv_revenue:
+                    v18_bad.append(f"付款 {pid}: 分配引用未知包裹 {al.get('parcel_id')}")
+            if p.get("status") == "settled":
+                paid = int(p.get("bank_paid_amount") or 0)
+                arr_sum = sum(int(a.get("arrived", 0)) for a in p.get("arrivals", []))
+                if arr_sum != paid:
+                    v18_bad.append(f"付款 {pid}: 到账拆分合计 {arr_sum} != 银行出款 {paid}")
+                # 按原分配顺序独立重算 FIFO 到账拆分
+                remaining = paid
+                expect = []
+                for al in p.get("allocations", []):
+                    got = min(int(al["amount"]), remaining)
+                    remaining -= got
+                    expect.append({"parcel_id": al["parcel_id"], "arrived": got})
+                actual = [{"parcel_id": ar.get("parcel_id"),
+                           "arrived": int(ar.get("arrived", 0))}
+                          for ar in p.get("arrivals", [])]
+                if actual != expect:
+                    v18_bad.append(f"付款 {pid}: 到账拆分不符合原分配顺序 FIFO："
+                                   f"实际 {actual} 期望 {expect}")
+        checks.append(chk("V18-settlement-ledger-conservation-and-fifo",
+                          not v18_bad,
+                          f"收入 {len(sv_revenue)} / 退款 {len(sv_refunds)} / "
+                          f"付款 {len(sv_payments)} / 抵扣链接 {len(sv_links)}；"
+                          f"账目异常 {v18_bad[:3]}"))
+
+        # ---------- V19 独立银行持久账：编号一一对应、唯一结果、资金守恒 ----------
+        bank_by_pid = {r["payment_id"]: r for r in a.bank_rows}
+        v19_bad: List[str] = []
+        for pid, p in sv_payments.items():
+            b = bank_by_pid.get(pid)
+            if b is None:
+                v19_bad.append(f"付款 {pid}: 银行 bank.db 无记账")
+                continue
+            if int(b["arranged_amount"]) != int(p["arranged_amount"]):
+                v19_bad.append(f"付款 {pid}: 银行安排额 {b['arranged_amount']} "
+                               f"!= 结算固定 {p['arranged_amount']}")
+            if p.get("status") == "settled" and int(b["paid_amount"]) != \
+                    int(p.get("bank_paid_amount") or -1):
+                v19_bad.append(f"付款 {pid}: 银行出款 {b['paid_amount']} 与结算 "
+                               f"落账 {p.get('bank_paid_amount')} 不一致")
+            # 银行出款必须是 min(安排, 当时余额)；最终额不超过安排
+            if int(b["paid_amount"]) > int(b["arranged_amount"]):
+                v19_bad.append(f"付款 {pid}: 银行出款超过安排额")
+        # 银行账户守恒：注资事件合计 - 付款表出款合计 == 当前余额
+        funded = 0
+        for e in a.bank_events:
+            if e.get("kind") == "account_funded":
+                try:
+                    funded += int(json.loads(e.get("detail") or "{}").get("amount", 0))
+                except json.JSONDecodeError:
+                    pass
+        paid_sum = sum(int(r["paid_amount"]) for r in a.bank_rows)
+        balance = int(a.bank_account["balance"]) if a.bank_account else None
+        if balance is None or funded - paid_sum != balance:
+            v19_bad.append(f"银行资金不守恒：注资 {funded} - 出款 {paid_sum} "
+                           f"= {funded - paid_sum}，账户余额 {balance}")
+        # 每个付款编号在银行只有一行（PRIMARY KEY 保证），结算付款集合与银行一致
+        if set(bank_by_pid) != set(sv_payments):
+            v19_bad.append(f"银行付款编号集合 {sorted(bank_by_pid)} 与结算 "
+                           f"{sorted(sv_payments)} 不一致")
+        checks.append(chk("V19-bank-sqlite-persistent-idempotent-conservation",
+                          not v19_bad,
+                          f"bank.db 付款 {len(a.bank_rows)} 笔、注资合计 {funded}、"
+                          f"出款合计 {paid_sum}、余额 {balance}；异常 {v19_bad[:3]}"))
+
+        # ---------- V20 受理顺序单调、编号纪律、冲突/幂等有审计 ----------
+        seqs: List[int] = []
+        for ln in sv_revenue.values():
+            seqs.append(int(ln["accepted_seq"]))
+        for r in sv_refunds.values():
+            seqs.append(int(r["accepted_seq"]))
+        for p in sv_payments.values():
+            seqs.append(int(p["accepted_seq"]))
+        # 收入/退款/付款共用全局受理计数器：每个受理项序号唯一
+        seq_unique = len(seqs) == len(set(seqs))
+        ev_kinds = [e.get("kind") for e in a.settlement_events]
+        has_accept_audit = all(
+            any(e.get("kind") == "payment_accepted" and e.get("payment_id") == pid
+                for e in a.settlement_events) for pid in sv_payments)
+        has_refund_audit = all(
+            any(e.get("kind") == "refund_registered" and e.get("refund_id") == rid
+                for e in a.settlement_events) for rid in sv_refunds)
+        checks.append(chk(
+            "V20-settlement-acceptance-order-and-audit",
+            seq_unique and has_accept_audit and has_refund_audit
+            and "handler_error" not in [r.get("event") for r in a.messages],
+            f"受理序号 {sorted(seqs)} 全局唯一；付款受理审计 {ev_kinds.count('payment_accepted')} 条、"
+            f"退款登记审计 {ev_kinds.count('refund_registered')} 条、"
+            f"抵扣配对审计 {ev_kinds.count('refund_offset')} 条、"
+            f"银行结果审计 {ev_kinds.count('payment_settled')} 条"))
     return checks
 
 

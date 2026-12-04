@@ -2,16 +2,23 @@
 
 子命令
 ------
-demo      运行全部故障/价格逆转剧本并输出中文校验报告（默认）
+demo      运行全部故障/价格逆转/召回/结算剧本并输出中文校验报告（默认）
 scenario  运行单个剧本
 verify    对已落盘的剧本目录（或包含 summary.json 的运行根）重做不变量校验
-mail-server  启动独立进程版寄出接收端（stdio JSON-lines）
+mail-server    启动独立进程版寄出接收端（stdio JSON-lines）
+bank-server    启动独立进程版银行付款接收端（stdio JSON-lines + SQLite）
+recall    釉料批次召回后端操作（register-batch/bind/issue/activate/sync/query/notify）
+recall-demo    运行剧本6 召回端到端演示
+settle    工坊货款结算后端操作（ingest/refund/pay/bank-pay/reconcile/query）
+bank      独立银行账户运营（fund/status）
+settlement-demo 运行剧本7 货款结算端到端演示
 
 示例
 ----
     python3 -I -m pottery.cli demo
-    python3 -I -m pottery.cli scenario headline_quote4
-    python3 -I -m pottery.cli verify runs/demo-20261204-120000/reversal_trap
+    python3 -I -m pottery.cli scenario workshop_settlement
+    python3 -I -m pottery.cli settle query --dir runs/demo-<时间戳>/workshop_settlement
+    python3 -I -m pottery.cli verify runs/demo-<时间戳>
 """
 from __future__ import annotations
 
@@ -27,6 +34,9 @@ from .verifier import summarize, verify_directory
 from .store import RealClock, JsonlLog, read_json
 from .mailing import MailingService
 from .recall import RecallError, RecallService, batch_key
+from .bank import BankError, BankService
+from .settlement import (SettlementError, SettlementService,
+                         PAY_IN_FLIGHT)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -314,6 +324,193 @@ def _cmd_recall(args) -> int:
         return 2
 
 
+# ================= 工坊货款结算 / 独立银行后端操作入口 =================
+def _settle_backend(d: Path):
+    """打开某运行目录下的结算台账、寄出端 SQLite 与独立银行 SQLite。
+
+    结算台账与银行库按需创建（settle ingest/refund/pay、bank fund 可对
+    全新目录操作）；寄出端仅在已存在时打开（ingest 强制要求 mail.db）。
+    """
+    svc = SettlementService(d / "settlement", RealClock())
+    mail = MailingService(d / "mailing", RealClock()) if (d / "mailing").exists() \
+        else None
+    bank = BankService(d / "bank", RealClock()) if (d / "bank").exists() else None
+    return svc, mail, bank
+
+
+def _cmd_settlement_demo(args) -> int:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    root = Path(args.root) if args.root else PROJECT_ROOT / "runs" / f"settlement-demo-{stamp}"
+    print("=" * 78)
+    print("工坊货款结算服务 · 端到端演示（两笔在途付款期间退款 / 银行部分到账回执丢失 / "
+          "双端重启对账 / 新收入结转欠款 / 召回兄弟片对照）")
+    print(f"运行目录：{root}")
+    print("=" * 78)
+    r = run_scenario("workshop_settlement", root, verbose=not args.quiet)
+    ok = _print_checks(r.checks, verbose_pass=not args.quiet)
+    s = summarize(r.checks)
+    print(f"\n剧本小结：{s['passed']}/{s['total']} 条校验通过"
+          + ("" if s["failed"] == 0 else f"，失败 {s['failed']}：{s['failed_ids']}"))
+    d = r.dir
+    report_path = d / "settlement_report.json"
+    if report_path.exists():
+        try:
+            svc = SettlementService(d / "settlement", RealClock())
+            print("\n" + SettlementService.render_all(svc.all_workshops_view()))
+            trace = json.loads(report_path.read_text(encoding="utf-8"))
+            print(f"\n阶段快照与最终结构化产物：{report_path}")
+            print("规定剧情节点：" + "、".join(
+                k for k, v in trace.get("required_beats", {}).items() if v))
+        except Exception as exc:  # 渲染失败不影响校验结论
+            print(f"（结算核对单渲染跳过：{type(exc).__name__}: {exc}）")
+    print("总体结论：" + ("\033[32m货款结算演示全部校验通过\033[0m" if r.ok and ok
+                          else "\033[31m存在未通过项，请查看上方 FAIL 与 report.json\033[0m"))
+    return 0 if r.ok and ok else 1
+
+
+def _cmd_settle(args) -> int:
+    try:
+        d = Path(args.dir)
+        svc, mail, bank = _settle_backend(d)
+        cmd = args.settle_cmd
+        if cmd == "ingest":
+            if mail is None:
+                raise SettlementError("寄出端目录不存在（缺少 mailing/mail.db），"
+                                     "无法以已确认寄出包裹确认收入")
+            res = svc.ingest_mailing(mail.all_parcels())
+            print(f"收入入账完成：新增 {res['new_revenue_count']} 笔、"
+                  f"合计 {res['new_revenue_amount']} 元；"
+                  f"已入账幂等跳过 {res['skipped_existing']} 笔")
+            for ws, b in sorted(res["by_workshop"].items()):
+                print(f"  · 工坊 {ws}: 新增 {b['count']} 笔 / {b['amount']} 元")
+            return 0
+        if cmd == "refund":
+            rec = svc.register_refund(args.refund_id, args.parcel, args.amount)
+            print(f"退款 {args.refund_id} 已登记（原包裹 {args.parcel}，"
+                  f"{args.amount} 元，工坊 {rec['ws_id']}）"
+                  f"{' [同内容幂等]' if rec.get('duplicate') else ''}："
+                  f"已抵扣收回 {rec['recovered']}，尚未收回 "
+                  f"{rec['amount'] - rec['recovered']}（{rec['status']}）")
+            for lk in rec.get("links", []):
+                print(f"  逐笔抵扣 → 包裹 {lk['parcel_id']}：{lk['amount']} 元"
+                      f"（{lk['link_id']}）")
+            return 0
+        if cmd == "pay":
+            rec = svc.schedule_payment(args.payment_id, args.ws, args.cap)
+            print(f"付款 {args.payment_id} 已受理给工坊 {args.ws}"
+                  f"（上限 {args.cap} 元）"
+                  f"{' [同内容幂等返回原安排]' if rec.get('duplicate') else ''}")
+            print(f"  固定安排金额：{rec['arranged_amount']} 元；逐包裹分配（原顺序）：")
+            for a in rec["allocations"]:
+                print(f"    - {a['parcel_id']}: {a['amount']} 元")
+            print("  该份额在银行最终结果明确前为在途，不能再用于抵扣或其他付款；"
+                  "可用 settle bank-pay 向独立银行出款、settle reconcile 对账")
+            return 0
+        if cmd == "bank-pay":
+            # CLI 直连独立银行 SQLite：按付款编号记账出款，并立即把结果落结算账
+            if bank is None:
+                bank = BankService(d / "bank", RealClock())
+            rec = svc.payments.get(args.payment_id)
+            if rec is None:
+                raise SettlementError(f"结算台账中没有付款编号 {args.payment_id}，"
+                                     f"请先 settle pay 受理")
+            if rec["status"] == PAY_IN_FLIGHT:
+                bro = bank.pay(args.payment_id, rec["ws_id"], rec["arranged_amount"])
+                applied = svc.apply_bank_result(args.payment_id, bro)
+                print(f"银行记账 {args.payment_id}：安排 {bro['arranged_amount']} → "
+                      f"实际出款 {bro['paid_amount']} 元"
+                      f"{'（部分到账）' if bro['paid_amount'] < bro['arranged_amount'] else ''}"
+                      f"{'（零出款）' if bro['paid_amount'] == 0 else ''}"
+                      f"{' [银行侧幂等重送]' if bro.get('duplicate') else ''}；"
+                      f"账户余额 {bro['balance_after']}")
+                for a in applied.get("arrivals", []):
+                    print(f"  逐包裹到账：{a['parcel_id']} 安排 {a['arranged']} "
+                          f"→ 实际 {a['arrived']}")
+            else:
+                print(f"付款 {args.payment_id} 在结算侧已结清"
+                      f"（银行最终出款 {rec['bank_paid_amount']} 元），不重复出款")
+            return 0
+        if cmd == "reconcile":
+            if bank is None:
+                raise SettlementError("银行目录不存在（缺少 bank/bank.db），无法对账")
+            if args.payment_id:
+                row = bank.get_payment(args.payment_id)
+                if row is None:
+                    raise SettlementError(f"银行台账中没有付款编号 {args.payment_id}")
+                rec = svc.payments.get(args.payment_id)
+                if rec is None:
+                    raise SettlementError(f"结算台账中没有付款编号 {args.payment_id}")
+                if rec["status"] == PAY_IN_FLIGHT:
+                    svc.apply_bank_result(args.payment_id, row)
+                    applied = [args.payment_id]
+                else:
+                    applied = []
+            else:
+                applied = svc.reconcile_from_bank(bank)
+            if applied:
+                print(f"对账完成：补落在途付款最终结果 {applied}")
+                for pid in applied:
+                    p = svc.payments[pid]
+                    print(f"  · {pid}：银行出款 {p['bank_paid_amount']} 元；"
+                          f"逐包裹到账 {[(a['parcel_id'], a['arrived']) for a in p['arrivals']]}")
+            else:
+                print("对账完成：没有需要补落的在途付款（所有付款均已有最终结果）")
+            return 0
+        if cmd == "query":
+            view = svc.workshop_view(args.ws) if args.ws else svc.all_workshops_view()
+            if args.json:
+                payload = {"settlement": view}
+                if bank is not None:
+                    payload["bank"] = {"account": bank.account(),
+                                       "payments": bank.list_payments()}
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+            elif args.ws:
+                print(SettlementService.render_workshop(view))
+            else:
+                print(SettlementService.render_all(view))
+            return 0
+        raise SettlementError(f"未知 settle 子命令 {cmd}")
+    except (SettlementError, BankError) as exc:
+        print(f"结算操作失败：{type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+
+
+def _cmd_bank(args) -> int:
+    try:
+        d = Path(args.dir)
+        bank = BankService(d / "bank", RealClock())
+        if args.bank_cmd == "fund":
+            res = bank.fund(args.amount, args.note or "cli_topup")
+            print(f"银行付款账户已补充资金 {res['funded']} 元："
+                  f"余额 {res['balance_before']} → {res['balance_after']}")
+            return 0
+        if args.bank_cmd == "status":
+            acc = bank.account()
+            pays = bank.list_payments()
+            if args.json:
+                print(json.dumps({"account": acc, "payments": pays},
+                                 ensure_ascii=False, indent=2))
+            else:
+                print(f"银行付款账户（{bank.db_path}）：可用余额 {acc['balance']} 元")
+                if not pays:
+                    print("  （暂无付款记账）")
+                for p in pays:
+                    print(f"  · {p['payment_id']}｜工坊 {p['ws_id']}｜"
+                          f"安排 {p['arranged_amount']}｜实际出款 {p['paid_amount']}"
+                          f"｜状态 {p['status']}｜重送计数 {p['duplicate_count']}"
+                          f"｜出款后余额 {p['balance_after']}")
+            return 0
+        raise BankError(f"未知 bank 子命令 {args.bank_cmd}")
+    except BankError as exc:
+        print(f"银行操作失败：{type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+
+
+def _cmd_bank_server(args) -> int:
+    from .bank_stdio import serve
+    return serve(args.state_dir)
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="pottery",
                                  description="社区陶艺工坊双色订样协调模拟")
@@ -339,6 +536,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_mail = sub.add_parser("mail-server", help="独立进程寄出接收端（stdio）")
     p_mail.add_argument("--state-dir", required=True)
     p_mail.set_defaults(func=_cmd_mail_server)
+
+    p_bank_server = sub.add_parser("bank-server",
+                                   help="独立进程银行付款接收端（stdio JSON-lines + SQLite）")
+    p_bank_server.add_argument("--state-dir", required=True)
+    p_bank_server.set_defaults(func=_cmd_bank_server)
+
+    p_sdemo = sub.add_parser("settlement-demo",
+                             help="运行工坊货款结算端到端演示（剧本7：在途付款/退款抵扣/"
+                                  "部分到账回执丢失/重启对账/新收入结转）")
+    p_sdemo.add_argument("--root", default=None, help="运行根目录（默认 runs/settlement-demo-时间戳）")
+    p_sdemo.add_argument("--quiet", action="store_true", help="不打印逐条 PASS 与剧本日志")
+    p_sdemo.set_defaults(func=_cmd_settlement_demo)
 
     p_rdemo = sub.add_parser("recall-demo",
                              help="运行釉料批次召回端到端演示（剧本6，含混批命中与两件时序包裹）")
@@ -398,6 +607,62 @@ def build_parser() -> argparse.ArgumentParser:
     r_notify.add_argument("--dir", required=True)
     r_notify.add_argument("--recall-id", required=True)
     r_notify.set_defaults(func=_cmd_recall)
+
+    # ---------- 工坊货款结算后端操作入口 ----------
+    p_settle = sub.add_parser("settle", help="工坊货款结算后端操作（对运行目录落盘数据操作）")
+    ssub = p_settle.add_subparsers(dest="settle_cmd", required=True)
+
+    s_ingest = ssub.add_parser("ingest",
+                               help="从寄出端 mail.db 把所有已确认寄出包裹确认为收入（每包裹一次、取原锁定价）")
+    s_ingest.add_argument("--dir", required=True, help="剧本运行目录（含 mailing/，结算目录按需创建）")
+    s_ingest.set_defaults(func=_cmd_settle)
+
+    s_refund = ssub.add_parser("refund", help="登记一笔已办妥退款（编号+原包裹+正整数金额，包裹累计≤收入）")
+    s_refund.add_argument("--dir", required=True)
+    s_refund.add_argument("--refund-id", required=True, help="退款编号（同号同内容幂等，换内容冲突拒绝）")
+    s_refund.add_argument("--parcel", required=True, help="原包裹编号，如 parcel-app-r1-blue")
+    s_refund.add_argument("--amount", required=True, type=int, help="正整数退款金额（元）")
+    s_refund.set_defaults(func=_cmd_settle)
+
+    s_pay = ssub.add_parser("pay", help="受理一笔付款安排（付款编号+工坊+正整数上限；FIFO 固定逐包裹分配）")
+    s_pay.add_argument("--dir", required=True)
+    s_pay.add_argument("--payment-id", required=True, help="付款编号（全局唯一；同号同内容幂等）")
+    s_pay.add_argument("--ws", required=True, help="收款工坊 id，如 jia")
+    s_pay.add_argument("--cap", required=True, type=int, help="希望支付的正整数上限（实际≤当时可支付余额）")
+    s_pay.set_defaults(func=_cmd_settle)
+
+    s_bpay = ssub.add_parser("bank-pay",
+                             help="直连独立银行 bank.db 按付款编号出款并把最终结果落结算账")
+    s_bpay.add_argument("--dir", required=True)
+    s_bpay.add_argument("--payment-id", required=True)
+    s_bpay.set_defaults(func=_cmd_settle)
+
+    s_rec = ssub.add_parser("reconcile",
+                            help="恢复对账：直读 bank.db 补落所有在途付款的最终到账拆分")
+    s_rec.add_argument("--dir", required=True)
+    s_rec.add_argument("--payment-id", default=None, help="只对账指定付款编号（缺省全部在途）")
+    s_rec.set_defaults(func=_cmd_settle)
+
+    s_query = ssub.add_parser("query", help="查询每家工坊逐包裹收入/抵扣/在途/到账/可用、退款明细与付款安排")
+    s_query.add_argument("--dir", required=True)
+    s_query.add_argument("--ws", default=None, help="只看某家工坊 id（缺省全部工坊）")
+    s_query.add_argument("--json", action="store_true", help="输出结构化 JSON（含银行账户与付款）")
+    s_query.set_defaults(func=_cmd_settle)
+
+    # ---------- 独立银行接收端运营入口 ----------
+    p_bank = sub.add_parser("bank", help="独立持久银行付款账户运营（bank/bank.db）")
+    bsub = p_bank.add_subparsers(dest="bank_cmd", required=True)
+
+    b_fund = bsub.add_parser("fund", help="向银行付款账户补充资金")
+    b_fund.add_argument("--dir", required=True, help="剧本/结算运行目录（银行库在 <dir>/bank/）")
+    b_fund.add_argument("--amount", required=True, type=int, help="正整数补充金额（元）")
+    b_fund.add_argument("--note", default="", help="备注")
+    b_fund.set_defaults(func=_cmd_bank)
+
+    b_status = bsub.add_parser("status", help="查看银行账户余额与按付款编号的记账结果")
+    b_status.add_argument("--dir", required=True)
+    b_status.add_argument("--json", action="store_true")
+    b_status.set_defaults(func=_cmd_bank)
     return ap
 
 

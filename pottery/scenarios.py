@@ -25,6 +25,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from .model import (BLUE, WHITE, Check, OrderStatus, color_cn)
 from .recall_scenario import RECALL_CAST, s6_glaze_recall
+from .settlement_scenario import SETTLEMENT_CAST, s7_workshop_settlement
 from .verifier import chk, verify_directory
 from .world import CastColor, CastWorkshop, World
 
@@ -38,6 +39,9 @@ SCENARIO_TITLES: Dict[str, str] = {
     "partition_recovery": "剧本5 · 通信中断与恢复 + 幂等重提",
     "glaze_recall": "剧本6 · 釉料批次召回：混批任意层命中 / 已寄回执丢失 / "
                     "延迟确认被拦 / 断链处理中与恢复对账 / 干净来源照常",
+    "workshop_settlement": "剧本7 · 工坊货款结算：寄出收入原锁定价 / 退款 FIFO 抵扣 / "
+                           "同工坊两笔在途付款期间退款 / 银行部分到账回执丢失 / "
+                           "双端重启对账 / 新收入继续结转欠款",
 }
 SCENARIO_NAMES = list(SCENARIO_TITLES.keys())
 
@@ -59,6 +63,7 @@ SCENARIO_CAST: Dict[str, List[CastWorkshop]] = {
     "tie_lexicographic": TIE_CAST,
     "overlap_quote4_literal": LITERAL_CAST,
     "glaze_recall": RECALL_CAST,
+    "workshop_settlement": SETTLEMENT_CAST,
 }
 
 
@@ -415,6 +420,7 @@ SCRIPTS: Dict[str, Callable[[World], List[Check]]] = {
     "crash_after_promise": s4_crash_after_promise,
     "partition_recovery": s5_partition,
     "glaze_recall": s6_glaze_recall,
+    "workshop_settlement": s7_workshop_settlement,
 }
 
 
@@ -442,6 +448,10 @@ def run_scenario(name: str, run_root: Path | str, verbose: bool = False) -> Scen
     finally:
         try:
             w.mailing.service.close()
+        except Exception:
+            pass
+        try:
+            w.bank.service.close()
         except Exception:
             pass
     ok = error is None and all(c.ok for c in checks)

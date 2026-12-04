@@ -1,0 +1,84 @@
+{
+  "ws_id": "ding",
+  "name": "丁",
+  "price_seq": 0,
+  "quote_seq": 1,
+  "hold_seq": 1,
+  "color_cards": {
+    "white": {
+      "price": 5,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "ding-white-1",
+          "color": "white",
+          "status": "dispatched",
+          "hold_id": "hold-ding-1"
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-ding-1": {
+      "hold_id": "hold-ding-1",
+      "idem_key": "app-tie-r1:white",
+      "order_id": "app-tie",
+      "round_id": "app-tie-r1",
+      "round_no": 1,
+      "commit_id": "app-tie-r1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "piece_id": "ding-white-1",
+      "quote_id": "q-ding-white-1",
+      "price_locked": 5,
+      "status": "consumed",
+      "created_tick": 0,
+      "expires_tick": 80,
+      "released_tick": null,
+      "consumed_tick": 0,
+      "parcel": {
+        "parcel_id": "parcel-app-tie-white",
+        "order_id": "app-tie",
+        "color": "white",
+        "ws_addr": "ws_ding",
+        "ws_id": "ding",
+        "ws_name": "丁",
+        "piece_id": "ding-white-1",
+        "hold_id": "hold-ding-1",
+        "price_locked": 5,
+        "glaze_batch": null,
+        "created_tick": 0
+      }
+    }
+  },
+  "idem_index": {
+    "app-tie-r1:white": "hold-ding-1"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-ding-white-1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 5,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-tie-r1",
+      "order_id": "app-tie",
+      "tick": 0
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "white",
+      "old": null,
+      "new": 5,
+      "source": "setup"
+    }
+  ]
+}

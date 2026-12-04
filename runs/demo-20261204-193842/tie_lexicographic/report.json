@@ -1,0 +1,100 @@
+{
+  "name": "tie_lexicographic",
+  "title": "剧本3 · 同总价按工坊字典序",
+  "ok": true,
+  "error": null,
+  "checks": [
+    {
+      "check_id": "S3-01-tie-break-lexicographic",
+      "ok": true,
+      "detail": "同价 6 元组合并列时按工坊字典序选中：[('jia', '甲', 'blue', 1), ('ding', '丁', 'white', 5)]；lex_key=['甲', '丁'] （'丁' U+4E01 < '乙' U+4E59）"
+    },
+    {
+      "check_id": "S3-02-selection-recorded",
+      "ok": true,
+      "detail": "combo_selected 事件 lex_key=['甲', '丁']"
+    },
+    {
+      "check_id": "S3-03-tie-order-completes",
+      "ok": true,
+      "detail": "终态 COMPLETED"
+    },
+    {
+      "check_id": "V01-terminal-conclusion:app-tie",
+      "ok": true,
+      "detail": "status=COMPLETED conclusion=有"
+    },
+    {
+      "check_id": "V02-no-single-color-commit",
+      "ok": true,
+      "detail": "双色整体承诺通知 1 条；违规 0 条 []"
+    },
+    {
+      "check_id": "V15-customer-terminal-notice:app-tie",
+      "ok": true,
+      "detail": "status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']"
+    },
+    {
+      "check_id": "V03-both-parcels-sent:app-tie",
+      "ok": true,
+      "detail": "mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}"
+    },
+    {
+      "check_id": "V04-locked-total-and-prices:app-tie",
+      "ok": true,
+      "detail": "承诺总价 6，明细核对 通过"
+    },
+    {
+      "check_id": "V05-same-round-quotes:app-tie:lock-app-tie-r1",
+      "ok": true,
+      "detail": "锁定轮次 app-tie-r1；跨轮/缺失 quote=[]"
+    },
+    {
+      "check_id": "V06-real-common-interval:app-tie",
+      "ok": true,
+      "detail": "共同区间 [0,80]（tick）；双保留证据 一致"
+    },
+    {
+      "check_id": "V07-price-lock-immune-to-reversal:app-tie",
+      "ok": true,
+      "detail": "甲/blue 锁 1 （锁时有效价 1，现价 1）；丁/white 锁 5 （锁时有效价 5，现价 5）"
+    },
+    {
+      "check_id": "V08-selection-optimal:app-tie:app-tie-r1",
+      "ok": true,
+      "detail": "重算最优 total=6 key=('甲', '丁')；锁定组合 total=6 sig=[('blue', 'jia', 1), ('white', 'ding', 5)]"
+    },
+    {
+      "check_id": "V09-replay-old-reply-rejected",
+      "ok": true,
+      "detail": "本剧本未注入旧报价回复重放（跳过；非报价类重放另由对应幂等不变量覆盖）"
+    },
+    {
+      "check_id": "V11-workshops-always-quote-when-reachable",
+      "ok": true,
+      "detail": "已投递报价请求 4 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []"
+    },
+    {
+      "check_id": "V12-mailing-sqlite-persistent",
+      "ok": true,
+      "detail": "mail.db 包裹 2，已寄出 2，完成单需确认色片 2"
+    },
+    {
+      "check_id": "V13-message-audit-no-handler-errors",
+      "ok": true,
+      "detail": "审计消息 59 条（send 31）；处理器错误 0"
+    }
+  ],
+  "transcript": [
+    "[t=  0] 构造同价：蓝 甲=1 / 丙=9；白 乙=5 / 丁=5 → (甲,乙) 与 (甲,丁) 总价均为 6",
+    "[t=  0] 邮政模拟确认实际寄出：parcel-app-tie-blue（蓝）",
+    "[t=  0] 邮政模拟确认实际寄出：parcel-app-tie-white（白）"
+  ],
+  "orders": {
+    "app-tie": {
+      "status": "COMPLETED",
+      "conclusion": "completed",
+      "total": 6
+    }
+  }
+}

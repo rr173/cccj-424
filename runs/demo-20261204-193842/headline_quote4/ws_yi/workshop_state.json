@@ -1,0 +1,55 @@
+{
+  "ws_id": "yi",
+  "name": "乙",
+  "price_seq": 0,
+  "quote_seq": 1,
+  "hold_seq": 0,
+  "color_cards": {
+    "white": {
+      "price": 2,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "yi-white-1",
+          "color": "white",
+          "status": "available",
+          "hold_id": null
+        }
+      ]
+    }
+  },
+  "holds": {},
+  "idem_index": {},
+  "quotes": [
+    {
+      "quote_id": "q-yi-white-1",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "price": 8,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-quote4-r1",
+      "order_id": "app-quote4",
+      "tick": 0
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "white",
+      "old": null,
+      "new": 8,
+      "source": "setup"
+    },
+    {
+      "tick": 5,
+      "color": "white",
+      "old": 8,
+      "new": 2,
+      "source": "script_price_change"
+    }
+  ]
+}

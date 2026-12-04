@@ -1,0 +1,48 @@
+{
+  "ws_id": "bing",
+  "name": "丙",
+  "price_seq": 0,
+  "quote_seq": 1,
+  "hold_seq": 0,
+  "color_cards": {
+    "blue": {
+      "price": 9,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "bing-blue-1",
+          "color": "blue",
+          "status": "available",
+          "hold_id": null
+        }
+      ]
+    }
+  },
+  "holds": {},
+  "idem_index": {},
+  "quotes": [
+    {
+      "quote_id": "q-bing-blue-1",
+      "ws_addr": "ws_bing",
+      "ws_id": "bing",
+      "name": "丙",
+      "color": "blue",
+      "price": 9,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-tie-r1",
+      "order_id": "app-tie",
+      "tick": 0
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "blue",
+      "old": null,
+      "new": 9,
+      "source": "setup"
+    }
+  ]
+}

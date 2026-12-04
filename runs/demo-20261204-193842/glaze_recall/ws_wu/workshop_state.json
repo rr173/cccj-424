@@ -1,0 +1,135 @@
+{
+  "ws_id": "wu",
+  "name": "戊",
+  "price_seq": 0,
+  "quote_seq": 4,
+  "hold_seq": 1,
+  "color_cards": {
+    "blue": {
+      "price": 5,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "wu-blue-1",
+          "color": "blue",
+          "status": "dispatched",
+          "hold_id": "hold-wu-1",
+          "glaze_batch": {
+            "ws_id": "wu",
+            "batch_no": "G-WU-RAW",
+            "key": "wu::G-WU-RAW"
+          }
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-wu-1": {
+      "hold_id": "hold-wu-1",
+      "idem_key": "app-r6-clean-r1:blue",
+      "order_id": "app-r6-clean",
+      "round_id": "app-r6-clean-r1",
+      "round_no": 1,
+      "commit_id": "app-r6-clean-r1",
+      "ws_addr": "ws_wu",
+      "ws_id": "wu",
+      "name": "戊",
+      "color": "blue",
+      "piece_id": "wu-blue-1",
+      "quote_id": "q-wu-blue-4",
+      "price_locked": 5,
+      "status": "consumed",
+      "created_tick": 12,
+      "expires_tick": 92,
+      "released_tick": null,
+      "consumed_tick": 12,
+      "parcel": {
+        "parcel_id": "parcel-app-r6-clean-blue",
+        "order_id": "app-r6-clean",
+        "color": "blue",
+        "ws_addr": "ws_wu",
+        "ws_id": "wu",
+        "ws_name": "戊",
+        "piece_id": "wu-blue-1",
+        "hold_id": "hold-wu-1",
+        "price_locked": 5,
+        "glaze_batch": {
+          "ws_id": "wu",
+          "batch_no": "G-WU-RAW",
+          "key": "wu::G-WU-RAW"
+        },
+        "created_tick": 12
+      }
+    }
+  },
+  "idem_index": {
+    "app-r6-clean-r1:blue": "hold-wu-1"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-wu-blue-1",
+      "ws_addr": "ws_wu",
+      "ws_id": "wu",
+      "name": "戊",
+      "color": "blue",
+      "price": 5,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-r6-sent-r1",
+      "order_id": "app-r6-sent",
+      "tick": 0
+    },
+    {
+      "quote_id": "q-wu-blue-2",
+      "ws_addr": "ws_wu",
+      "ws_id": "wu",
+      "name": "戊",
+      "color": "blue",
+      "price": 5,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-r6-block-r1",
+      "order_id": "app-r6-block",
+      "tick": 5
+    },
+    {
+      "quote_id": "q-wu-blue-3",
+      "ws_addr": "ws_wu",
+      "ws_id": "wu",
+      "name": "戊",
+      "color": "blue",
+      "price": 5,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-r6-late-r1",
+      "order_id": "app-r6-late",
+      "tick": 12
+    },
+    {
+      "quote_id": "q-wu-blue-4",
+      "ws_addr": "ws_wu",
+      "ws_id": "wu",
+      "name": "戊",
+      "color": "blue",
+      "price": 5,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-r6-clean-r1",
+      "order_id": "app-r6-clean",
+      "tick": 12
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "blue",
+      "old": null,
+      "new": 5,
+      "source": "setup"
+    }
+  ]
+}

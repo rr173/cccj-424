@@ -1,0 +1,1244 @@
+{
+  "scenario": "workshop_settlement",
+  "narrative": "两笔在途付款期间退款 → P1 部分到账回执丢失 → 双端重启对账 → 新收入继续抵扣欠款",
+  "stages": {},
+  "stage_two_inflight_refund": {
+    "jia_view": {
+      "ws_id": "jia",
+      "ws_name": "甲",
+      "totals": {
+        "revenue_total": 20,
+        "offset_total": 0,
+        "in_flight_total": 20,
+        "arrived_total": 0,
+        "available_total": 0,
+        "refund_count": 1,
+        "refund_amount_total": 10,
+        "refund_recovered_total": 0,
+        "refund_outstanding_total": 10,
+        "payment_count": 2,
+        "payment_in_flight_count": 2,
+        "payment_arranged_total": 20,
+        "payment_arrived_total": 0
+      },
+      "parcels": [
+        {
+          "parcel_id": "parcel-app-s7-r1-blue",
+          "order_id": "app-s7-r1",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-1",
+          "accepted_seq": 1,
+          "accepted_tick": 1,
+          "revenue_amount": 10,
+          "offset_amount": 0,
+          "in_flight_amount": 10,
+          "arrived_amount": 0,
+          "available_amount": 0,
+          "offset_links": [],
+          "payment_allocations": [
+            {
+              "payment_id": "PAY-S7-1",
+              "amount": 10,
+              "status": "in_flight"
+            }
+          ]
+        },
+        {
+          "parcel_id": "parcel-app-s7-r2-blue",
+          "order_id": "app-s7-r2",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-2",
+          "accepted_seq": 3,
+          "accepted_tick": 4,
+          "revenue_amount": 10,
+          "offset_amount": 0,
+          "in_flight_amount": 10,
+          "arrived_amount": 0,
+          "available_amount": 0,
+          "offset_links": [],
+          "payment_allocations": [
+            {
+              "payment_id": "PAY-S7-1",
+              "amount": 2,
+              "status": "in_flight"
+            },
+            {
+              "payment_id": "PAY-S7-2",
+              "amount": 8,
+              "status": "in_flight"
+            }
+          ]
+        }
+      ],
+      "refunds": [
+        {
+          "refund_id": "RF-S7-1",
+          "parcel_id": "parcel-app-s7-r2-blue",
+          "ws_id": "jia",
+          "amount": 10,
+          "accepted_seq": 7,
+          "accepted_tick": 4,
+          "recovered": 0,
+          "outstanding": 10,
+          "status": "outstanding",
+          "status_cn": "尚未收回",
+          "links": []
+        }
+      ],
+      "payments": [
+        {
+          "payment_id": "PAY-S7-1",
+          "ws_id": "jia",
+          "cap": 12,
+          "arranged_amount": 12,
+          "accepted_seq": 5,
+          "accepted_tick": 4,
+          "status": "in_flight",
+          "status_cn": "在途（结果未明）",
+          "allocations": [
+            {
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "amount": 10,
+              "revenue_accepted_seq": 1
+            },
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 2,
+              "revenue_accepted_seq": 3
+            }
+          ],
+          "dispatch_count": 0,
+          "bank_paid_amount": null,
+          "arrivals": [],
+          "settled_tick": null
+        },
+        {
+          "payment_id": "PAY-S7-2",
+          "ws_id": "jia",
+          "cap": 10,
+          "arranged_amount": 8,
+          "accepted_seq": 6,
+          "accepted_tick": 4,
+          "status": "in_flight",
+          "status_cn": "在途（结果未明）",
+          "allocations": [
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 8,
+              "revenue_accepted_seq": 3
+            }
+          ],
+          "dispatch_count": 0,
+          "bank_paid_amount": null,
+          "arrivals": [],
+          "settled_tick": null
+        }
+      ]
+    },
+    "bank_account": {
+      "balance": 9,
+      "updated_tick": 4,
+      "db": "runs/demo-20261204-193842/workshop_settlement/bank/bank.db"
+    }
+  },
+  "stage_p1_partial_receipt_lost": {
+    "bank_payment": {
+      "payment_id": "PAY-S7-1",
+      "ws_id": "jia",
+      "arranged_amount": 12,
+      "paid_amount": 9,
+      "status": "settled",
+      "balance_before": 9,
+      "balance_after": 0,
+      "created_tick": 4,
+      "processed_tick": 4,
+      "duplicate_count": 0
+    },
+    "blocked_receipts": 1,
+    "settlement_p1_status": "in_flight"
+  },
+  "stage_after_p2": {
+    "jia_view": {
+      "ws_id": "jia",
+      "ws_name": "甲",
+      "totals": {
+        "revenue_total": 20,
+        "offset_total": 1,
+        "in_flight_total": 12,
+        "arrived_total": 7,
+        "available_total": 0,
+        "refund_count": 1,
+        "refund_amount_total": 10,
+        "refund_recovered_total": 1,
+        "refund_outstanding_total": 9,
+        "payment_count": 2,
+        "payment_in_flight_count": 1,
+        "payment_arranged_total": 20,
+        "payment_arrived_total": 7
+      },
+      "parcels": [
+        {
+          "parcel_id": "parcel-app-s7-r1-blue",
+          "order_id": "app-s7-r1",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-1",
+          "accepted_seq": 1,
+          "accepted_tick": 1,
+          "revenue_amount": 10,
+          "offset_amount": 0,
+          "in_flight_amount": 10,
+          "arrived_amount": 0,
+          "available_amount": 0,
+          "offset_links": [],
+          "payment_allocations": [
+            {
+              "payment_id": "PAY-S7-1",
+              "amount": 10,
+              "status": "in_flight"
+            }
+          ]
+        },
+        {
+          "parcel_id": "parcel-app-s7-r2-blue",
+          "order_id": "app-s7-r2",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-2",
+          "accepted_seq": 3,
+          "accepted_tick": 4,
+          "revenue_amount": 10,
+          "offset_amount": 1,
+          "in_flight_amount": 2,
+          "arrived_amount": 7,
+          "available_amount": 0,
+          "offset_links": [
+            {
+              "link_id": "OL-000001",
+              "refund_id": "RF-S7-1",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "ws_id": "jia",
+              "amount": 1,
+              "refund_accepted_seq": 7,
+              "revenue_accepted_seq": 3,
+              "tick": 4
+            }
+          ],
+          "payment_allocations": [
+            {
+              "payment_id": "PAY-S7-1",
+              "amount": 2,
+              "status": "in_flight"
+            },
+            {
+              "payment_id": "PAY-S7-2",
+              "amount": 8,
+              "status": "settled"
+            }
+          ]
+        }
+      ],
+      "refunds": [
+        {
+          "refund_id": "RF-S7-1",
+          "parcel_id": "parcel-app-s7-r2-blue",
+          "ws_id": "jia",
+          "amount": 10,
+          "accepted_seq": 7,
+          "accepted_tick": 4,
+          "recovered": 1,
+          "outstanding": 9,
+          "status": "partial",
+          "status_cn": "部分收回",
+          "links": [
+            {
+              "link_id": "OL-000001",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 1
+            }
+          ]
+        }
+      ],
+      "payments": [
+        {
+          "payment_id": "PAY-S7-1",
+          "ws_id": "jia",
+          "cap": 12,
+          "arranged_amount": 12,
+          "accepted_seq": 5,
+          "accepted_tick": 4,
+          "status": "in_flight",
+          "status_cn": "在途（结果未明）",
+          "allocations": [
+            {
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "amount": 10,
+              "revenue_accepted_seq": 1
+            },
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 2,
+              "revenue_accepted_seq": 3
+            }
+          ],
+          "dispatch_count": 1,
+          "bank_paid_amount": null,
+          "arrivals": [],
+          "settled_tick": null
+        },
+        {
+          "payment_id": "PAY-S7-2",
+          "ws_id": "jia",
+          "cap": 10,
+          "arranged_amount": 8,
+          "accepted_seq": 6,
+          "accepted_tick": 4,
+          "status": "settled",
+          "status_cn": "已到账结清",
+          "allocations": [
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 8,
+              "revenue_accepted_seq": 3
+            }
+          ],
+          "dispatch_count": 1,
+          "bank_paid_amount": 7,
+          "arrivals": [
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "arranged": 8,
+              "arrived": 7
+            }
+          ],
+          "settled_tick": 4
+        }
+      ]
+    }
+  },
+  "stage_after_reconcile": {
+    "jia_view": {
+      "ws_id": "jia",
+      "ws_name": "甲",
+      "totals": {
+        "revenue_total": 20,
+        "offset_total": 4,
+        "in_flight_total": 0,
+        "arrived_total": 16,
+        "available_total": 0,
+        "refund_count": 1,
+        "refund_amount_total": 10,
+        "refund_recovered_total": 4,
+        "refund_outstanding_total": 6,
+        "payment_count": 2,
+        "payment_in_flight_count": 0,
+        "payment_arranged_total": 20,
+        "payment_arrived_total": 16
+      },
+      "parcels": [
+        {
+          "parcel_id": "parcel-app-s7-r1-blue",
+          "order_id": "app-s7-r1",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-1",
+          "accepted_seq": 1,
+          "accepted_tick": 1,
+          "revenue_amount": 10,
+          "offset_amount": 1,
+          "in_flight_amount": 0,
+          "arrived_amount": 9,
+          "available_amount": 0,
+          "offset_links": [
+            {
+              "link_id": "OL-000002",
+              "refund_id": "RF-S7-1",
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "ws_id": "jia",
+              "amount": 1,
+              "refund_accepted_seq": 7,
+              "revenue_accepted_seq": 1,
+              "tick": 4
+            }
+          ],
+          "payment_allocations": [
+            {
+              "payment_id": "PAY-S7-1",
+              "amount": 10,
+              "status": "settled"
+            }
+          ]
+        },
+        {
+          "parcel_id": "parcel-app-s7-r2-blue",
+          "order_id": "app-s7-r2",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-2",
+          "accepted_seq": 3,
+          "accepted_tick": 4,
+          "revenue_amount": 10,
+          "offset_amount": 3,
+          "in_flight_amount": 0,
+          "arrived_amount": 7,
+          "available_amount": 0,
+          "offset_links": [
+            {
+              "link_id": "OL-000001",
+              "refund_id": "RF-S7-1",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "ws_id": "jia",
+              "amount": 1,
+              "refund_accepted_seq": 7,
+              "revenue_accepted_seq": 3,
+              "tick": 4
+            },
+            {
+              "link_id": "OL-000003",
+              "refund_id": "RF-S7-1",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "ws_id": "jia",
+              "amount": 2,
+              "refund_accepted_seq": 7,
+              "revenue_accepted_seq": 3,
+              "tick": 4
+            }
+          ],
+          "payment_allocations": [
+            {
+              "payment_id": "PAY-S7-1",
+              "amount": 2,
+              "status": "settled"
+            },
+            {
+              "payment_id": "PAY-S7-2",
+              "amount": 8,
+              "status": "settled"
+            }
+          ]
+        }
+      ],
+      "refunds": [
+        {
+          "refund_id": "RF-S7-1",
+          "parcel_id": "parcel-app-s7-r2-blue",
+          "ws_id": "jia",
+          "amount": 10,
+          "accepted_seq": 7,
+          "accepted_tick": 4,
+          "recovered": 4,
+          "outstanding": 6,
+          "status": "partial",
+          "status_cn": "部分收回",
+          "links": [
+            {
+              "link_id": "OL-000001",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 1
+            },
+            {
+              "link_id": "OL-000002",
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "amount": 1
+            },
+            {
+              "link_id": "OL-000003",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 2
+            }
+          ]
+        }
+      ],
+      "payments": [
+        {
+          "payment_id": "PAY-S7-1",
+          "ws_id": "jia",
+          "cap": 12,
+          "arranged_amount": 12,
+          "accepted_seq": 5,
+          "accepted_tick": 4,
+          "status": "settled",
+          "status_cn": "已到账结清",
+          "allocations": [
+            {
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "amount": 10,
+              "revenue_accepted_seq": 1
+            },
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 2,
+              "revenue_accepted_seq": 3
+            }
+          ],
+          "dispatch_count": 1,
+          "bank_paid_amount": 9,
+          "arrivals": [
+            {
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "arranged": 10,
+              "arrived": 9
+            },
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "arranged": 2,
+              "arrived": 0
+            }
+          ],
+          "settled_tick": 4
+        },
+        {
+          "payment_id": "PAY-S7-2",
+          "ws_id": "jia",
+          "cap": 10,
+          "arranged_amount": 8,
+          "accepted_seq": 6,
+          "accepted_tick": 4,
+          "status": "settled",
+          "status_cn": "已到账结清",
+          "allocations": [
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 8,
+              "revenue_accepted_seq": 3
+            }
+          ],
+          "dispatch_count": 1,
+          "bank_paid_amount": 7,
+          "arrivals": [
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "arranged": 8,
+              "arrived": 7
+            }
+          ],
+          "settled_tick": 4
+        }
+      ]
+    },
+    "queried": [
+      "PAY-S7-1"
+    ]
+  },
+  "stage_new_revenue_clears_debt": {
+    "jia_view": {
+      "ws_id": "jia",
+      "ws_name": "甲",
+      "totals": {
+        "revenue_total": 28,
+        "offset_total": 10,
+        "in_flight_total": 0,
+        "arrived_total": 16,
+        "available_total": 2,
+        "refund_count": 1,
+        "refund_amount_total": 10,
+        "refund_recovered_total": 10,
+        "refund_outstanding_total": 0,
+        "payment_count": 2,
+        "payment_in_flight_count": 0,
+        "payment_arranged_total": 20,
+        "payment_arrived_total": 16
+      },
+      "parcels": [
+        {
+          "parcel_id": "parcel-app-s7-r1-blue",
+          "order_id": "app-s7-r1",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-1",
+          "accepted_seq": 1,
+          "accepted_tick": 1,
+          "revenue_amount": 10,
+          "offset_amount": 1,
+          "in_flight_amount": 0,
+          "arrived_amount": 9,
+          "available_amount": 0,
+          "offset_links": [
+            {
+              "link_id": "OL-000002",
+              "refund_id": "RF-S7-1",
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "ws_id": "jia",
+              "amount": 1,
+              "refund_accepted_seq": 7,
+              "revenue_accepted_seq": 1,
+              "tick": 4
+            }
+          ],
+          "payment_allocations": [
+            {
+              "payment_id": "PAY-S7-1",
+              "amount": 10,
+              "status": "settled"
+            }
+          ]
+        },
+        {
+          "parcel_id": "parcel-app-s7-r2-blue",
+          "order_id": "app-s7-r2",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-2",
+          "accepted_seq": 3,
+          "accepted_tick": 4,
+          "revenue_amount": 10,
+          "offset_amount": 3,
+          "in_flight_amount": 0,
+          "arrived_amount": 7,
+          "available_amount": 0,
+          "offset_links": [
+            {
+              "link_id": "OL-000001",
+              "refund_id": "RF-S7-1",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "ws_id": "jia",
+              "amount": 1,
+              "refund_accepted_seq": 7,
+              "revenue_accepted_seq": 3,
+              "tick": 4
+            },
+            {
+              "link_id": "OL-000003",
+              "refund_id": "RF-S7-1",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "ws_id": "jia",
+              "amount": 2,
+              "refund_accepted_seq": 7,
+              "revenue_accepted_seq": 3,
+              "tick": 4
+            }
+          ],
+          "payment_allocations": [
+            {
+              "payment_id": "PAY-S7-1",
+              "amount": 2,
+              "status": "settled"
+            },
+            {
+              "payment_id": "PAY-S7-2",
+              "amount": 8,
+              "status": "settled"
+            }
+          ]
+        },
+        {
+          "parcel_id": "parcel-app-s7-r3-blue",
+          "order_id": "app-s7-r3",
+          "color": "blue",
+          "color_cn": "蓝",
+          "piece_id": "jia-blue-3",
+          "accepted_seq": 8,
+          "accepted_tick": 5,
+          "revenue_amount": 8,
+          "offset_amount": 6,
+          "in_flight_amount": 0,
+          "arrived_amount": 0,
+          "available_amount": 2,
+          "offset_links": [
+            {
+              "link_id": "OL-000004",
+              "refund_id": "RF-S7-1",
+              "parcel_id": "parcel-app-s7-r3-blue",
+              "ws_id": "jia",
+              "amount": 6,
+              "refund_accepted_seq": 7,
+              "revenue_accepted_seq": 8,
+              "tick": 5
+            }
+          ],
+          "payment_allocations": []
+        }
+      ],
+      "refunds": [
+        {
+          "refund_id": "RF-S7-1",
+          "parcel_id": "parcel-app-s7-r2-blue",
+          "ws_id": "jia",
+          "amount": 10,
+          "accepted_seq": 7,
+          "accepted_tick": 4,
+          "recovered": 10,
+          "outstanding": 0,
+          "status": "recovered",
+          "status_cn": "已全部抵扣",
+          "links": [
+            {
+              "link_id": "OL-000001",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 1
+            },
+            {
+              "link_id": "OL-000002",
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "amount": 1
+            },
+            {
+              "link_id": "OL-000003",
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 2
+            },
+            {
+              "link_id": "OL-000004",
+              "parcel_id": "parcel-app-s7-r3-blue",
+              "amount": 6
+            }
+          ]
+        }
+      ],
+      "payments": [
+        {
+          "payment_id": "PAY-S7-1",
+          "ws_id": "jia",
+          "cap": 12,
+          "arranged_amount": 12,
+          "accepted_seq": 5,
+          "accepted_tick": 4,
+          "status": "settled",
+          "status_cn": "已到账结清",
+          "allocations": [
+            {
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "amount": 10,
+              "revenue_accepted_seq": 1
+            },
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 2,
+              "revenue_accepted_seq": 3
+            }
+          ],
+          "dispatch_count": 1,
+          "bank_paid_amount": 9,
+          "arrivals": [
+            {
+              "parcel_id": "parcel-app-s7-r1-blue",
+              "arranged": 10,
+              "arrived": 9
+            },
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "arranged": 2,
+              "arrived": 0
+            }
+          ],
+          "settled_tick": 4
+        },
+        {
+          "payment_id": "PAY-S7-2",
+          "ws_id": "jia",
+          "cap": 10,
+          "arranged_amount": 8,
+          "accepted_seq": 6,
+          "accepted_tick": 4,
+          "status": "settled",
+          "status_cn": "已到账结清",
+          "allocations": [
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "amount": 8,
+              "revenue_accepted_seq": 3
+            }
+          ],
+          "dispatch_count": 1,
+          "bank_paid_amount": 7,
+          "arrivals": [
+            {
+              "parcel_id": "parcel-app-s7-r2-blue",
+              "arranged": 8,
+              "arrived": 7
+            }
+          ],
+          "settled_tick": 4
+        }
+      ]
+    }
+  },
+  "final_view": {
+    "accept_seq": 11,
+    "workshops": [
+      {
+        "ws_id": "ding",
+        "ws_name": "丁",
+        "totals": {
+          "revenue_total": 4,
+          "offset_total": 0,
+          "in_flight_total": 0,
+          "arrived_total": 3,
+          "available_total": 1,
+          "refund_count": 0,
+          "refund_amount_total": 0,
+          "refund_recovered_total": 0,
+          "refund_outstanding_total": 0,
+          "payment_count": 1,
+          "payment_in_flight_count": 0,
+          "payment_arranged_total": 3,
+          "payment_arrived_total": 3
+        },
+        "parcels": [
+          {
+            "parcel_id": "parcel-app-s7-r1-white",
+            "order_id": "app-s7-r1",
+            "color": "white",
+            "color_cn": "白",
+            "piece_id": "ding-white-1",
+            "accepted_seq": 2,
+            "accepted_tick": 1,
+            "revenue_amount": 1,
+            "offset_amount": 0,
+            "in_flight_amount": 0,
+            "arrived_amount": 1,
+            "available_amount": 0,
+            "offset_links": [],
+            "payment_allocations": [
+              {
+                "payment_id": "PAY-DING-1",
+                "amount": 1,
+                "status": "settled"
+              }
+            ]
+          },
+          {
+            "parcel_id": "parcel-app-s7-r2-white",
+            "order_id": "app-s7-r2",
+            "color": "white",
+            "color_cn": "白",
+            "piece_id": "ding-white-2",
+            "accepted_seq": 4,
+            "accepted_tick": 4,
+            "revenue_amount": 1,
+            "offset_amount": 0,
+            "in_flight_amount": 0,
+            "arrived_amount": 1,
+            "available_amount": 0,
+            "offset_links": [],
+            "payment_allocations": [
+              {
+                "payment_id": "PAY-DING-1",
+                "amount": 1,
+                "status": "settled"
+              }
+            ]
+          },
+          {
+            "parcel_id": "parcel-app-s7-r3-white",
+            "order_id": "app-s7-r3",
+            "color": "white",
+            "color_cn": "白",
+            "piece_id": "ding-white-3",
+            "accepted_seq": 9,
+            "accepted_tick": 5,
+            "revenue_amount": 1,
+            "offset_amount": 0,
+            "in_flight_amount": 0,
+            "arrived_amount": 1,
+            "available_amount": 0,
+            "offset_links": [],
+            "payment_allocations": [
+              {
+                "payment_id": "PAY-DING-1",
+                "amount": 1,
+                "status": "settled"
+              }
+            ]
+          },
+          {
+            "parcel_id": "parcel-app-s7-recall-white",
+            "order_id": "app-s7-recall",
+            "color": "white",
+            "color_cn": "白",
+            "piece_id": "ding-white-4",
+            "accepted_seq": 10,
+            "accepted_tick": 6,
+            "revenue_amount": 1,
+            "offset_amount": 0,
+            "in_flight_amount": 0,
+            "arrived_amount": 0,
+            "available_amount": 1,
+            "offset_links": [],
+            "payment_allocations": []
+          }
+        ],
+        "refunds": [],
+        "payments": [
+          {
+            "payment_id": "PAY-DING-1",
+            "ws_id": "ding",
+            "cap": 3,
+            "arranged_amount": 3,
+            "accepted_seq": 11,
+            "accepted_tick": 6,
+            "status": "settled",
+            "status_cn": "已到账结清",
+            "allocations": [
+              {
+                "parcel_id": "parcel-app-s7-r1-white",
+                "amount": 1,
+                "revenue_accepted_seq": 2
+              },
+              {
+                "parcel_id": "parcel-app-s7-r2-white",
+                "amount": 1,
+                "revenue_accepted_seq": 4
+              },
+              {
+                "parcel_id": "parcel-app-s7-r3-white",
+                "amount": 1,
+                "revenue_accepted_seq": 9
+              }
+            ],
+            "dispatch_count": 1,
+            "bank_paid_amount": 3,
+            "arrivals": [
+              {
+                "parcel_id": "parcel-app-s7-r1-white",
+                "arranged": 1,
+                "arrived": 1
+              },
+              {
+                "parcel_id": "parcel-app-s7-r2-white",
+                "arranged": 1,
+                "arrived": 1
+              },
+              {
+                "parcel_id": "parcel-app-s7-r3-white",
+                "arranged": 1,
+                "arrived": 1
+              }
+            ],
+            "settled_tick": 6
+          }
+        ]
+      },
+      {
+        "ws_id": "jia",
+        "ws_name": "甲",
+        "totals": {
+          "revenue_total": 28,
+          "offset_total": 10,
+          "in_flight_total": 0,
+          "arrived_total": 16,
+          "available_total": 2,
+          "refund_count": 1,
+          "refund_amount_total": 10,
+          "refund_recovered_total": 10,
+          "refund_outstanding_total": 0,
+          "payment_count": 2,
+          "payment_in_flight_count": 0,
+          "payment_arranged_total": 20,
+          "payment_arrived_total": 16
+        },
+        "parcels": [
+          {
+            "parcel_id": "parcel-app-s7-r1-blue",
+            "order_id": "app-s7-r1",
+            "color": "blue",
+            "color_cn": "蓝",
+            "piece_id": "jia-blue-1",
+            "accepted_seq": 1,
+            "accepted_tick": 1,
+            "revenue_amount": 10,
+            "offset_amount": 1,
+            "in_flight_amount": 0,
+            "arrived_amount": 9,
+            "available_amount": 0,
+            "offset_links": [
+              {
+                "link_id": "OL-000002",
+                "refund_id": "RF-S7-1",
+                "parcel_id": "parcel-app-s7-r1-blue",
+                "ws_id": "jia",
+                "amount": 1,
+                "refund_accepted_seq": 7,
+                "revenue_accepted_seq": 1,
+                "tick": 4
+              }
+            ],
+            "payment_allocations": [
+              {
+                "payment_id": "PAY-S7-1",
+                "amount": 10,
+                "status": "settled"
+              }
+            ]
+          },
+          {
+            "parcel_id": "parcel-app-s7-r2-blue",
+            "order_id": "app-s7-r2",
+            "color": "blue",
+            "color_cn": "蓝",
+            "piece_id": "jia-blue-2",
+            "accepted_seq": 3,
+            "accepted_tick": 4,
+            "revenue_amount": 10,
+            "offset_amount": 3,
+            "in_flight_amount": 0,
+            "arrived_amount": 7,
+            "available_amount": 0,
+            "offset_links": [
+              {
+                "link_id": "OL-000001",
+                "refund_id": "RF-S7-1",
+                "parcel_id": "parcel-app-s7-r2-blue",
+                "ws_id": "jia",
+                "amount": 1,
+                "refund_accepted_seq": 7,
+                "revenue_accepted_seq": 3,
+                "tick": 4
+              },
+              {
+                "link_id": "OL-000003",
+                "refund_id": "RF-S7-1",
+                "parcel_id": "parcel-app-s7-r2-blue",
+                "ws_id": "jia",
+                "amount": 2,
+                "refund_accepted_seq": 7,
+                "revenue_accepted_seq": 3,
+                "tick": 4
+              }
+            ],
+            "payment_allocations": [
+              {
+                "payment_id": "PAY-S7-1",
+                "amount": 2,
+                "status": "settled"
+              },
+              {
+                "payment_id": "PAY-S7-2",
+                "amount": 8,
+                "status": "settled"
+              }
+            ]
+          },
+          {
+            "parcel_id": "parcel-app-s7-r3-blue",
+            "order_id": "app-s7-r3",
+            "color": "blue",
+            "color_cn": "蓝",
+            "piece_id": "jia-blue-3",
+            "accepted_seq": 8,
+            "accepted_tick": 5,
+            "revenue_amount": 8,
+            "offset_amount": 6,
+            "in_flight_amount": 0,
+            "arrived_amount": 0,
+            "available_amount": 2,
+            "offset_links": [
+              {
+                "link_id": "OL-000004",
+                "refund_id": "RF-S7-1",
+                "parcel_id": "parcel-app-s7-r3-blue",
+                "ws_id": "jia",
+                "amount": 6,
+                "refund_accepted_seq": 7,
+                "revenue_accepted_seq": 8,
+                "tick": 5
+              }
+            ],
+            "payment_allocations": []
+          }
+        ],
+        "refunds": [
+          {
+            "refund_id": "RF-S7-1",
+            "parcel_id": "parcel-app-s7-r2-blue",
+            "ws_id": "jia",
+            "amount": 10,
+            "accepted_seq": 7,
+            "accepted_tick": 4,
+            "recovered": 10,
+            "outstanding": 0,
+            "status": "recovered",
+            "status_cn": "已全部抵扣",
+            "links": [
+              {
+                "link_id": "OL-000001",
+                "parcel_id": "parcel-app-s7-r2-blue",
+                "amount": 1
+              },
+              {
+                "link_id": "OL-000002",
+                "parcel_id": "parcel-app-s7-r1-blue",
+                "amount": 1
+              },
+              {
+                "link_id": "OL-000003",
+                "parcel_id": "parcel-app-s7-r2-blue",
+                "amount": 2
+              },
+              {
+                "link_id": "OL-000004",
+                "parcel_id": "parcel-app-s7-r3-blue",
+                "amount": 6
+              }
+            ]
+          }
+        ],
+        "payments": [
+          {
+            "payment_id": "PAY-S7-1",
+            "ws_id": "jia",
+            "cap": 12,
+            "arranged_amount": 12,
+            "accepted_seq": 5,
+            "accepted_tick": 4,
+            "status": "settled",
+            "status_cn": "已到账结清",
+            "allocations": [
+              {
+                "parcel_id": "parcel-app-s7-r1-blue",
+                "amount": 10,
+                "revenue_accepted_seq": 1
+              },
+              {
+                "parcel_id": "parcel-app-s7-r2-blue",
+                "amount": 2,
+                "revenue_accepted_seq": 3
+              }
+            ],
+            "dispatch_count": 1,
+            "bank_paid_amount": 9,
+            "arrivals": [
+              {
+                "parcel_id": "parcel-app-s7-r1-blue",
+                "arranged": 10,
+                "arrived": 9
+              },
+              {
+                "parcel_id": "parcel-app-s7-r2-blue",
+                "arranged": 2,
+                "arrived": 0
+              }
+            ],
+            "settled_tick": 4
+          },
+          {
+            "payment_id": "PAY-S7-2",
+            "ws_id": "jia",
+            "cap": 10,
+            "arranged_amount": 8,
+            "accepted_seq": 6,
+            "accepted_tick": 4,
+            "status": "settled",
+            "status_cn": "已到账结清",
+            "allocations": [
+              {
+                "parcel_id": "parcel-app-s7-r2-blue",
+                "amount": 8,
+                "revenue_accepted_seq": 3
+              }
+            ],
+            "dispatch_count": 1,
+            "bank_paid_amount": 7,
+            "arrivals": [
+              {
+                "parcel_id": "parcel-app-s7-r2-blue",
+                "arranged": 8,
+                "arrived": 7
+              }
+            ],
+            "settled_tick": 4
+          }
+        ]
+      }
+    ],
+    "offset_links": [
+      {
+        "link_id": "OL-000001",
+        "refund_id": "RF-S7-1",
+        "parcel_id": "parcel-app-s7-r2-blue",
+        "ws_id": "jia",
+        "amount": 1,
+        "refund_accepted_seq": 7,
+        "revenue_accepted_seq": 3,
+        "tick": 4
+      },
+      {
+        "link_id": "OL-000002",
+        "refund_id": "RF-S7-1",
+        "parcel_id": "parcel-app-s7-r1-blue",
+        "ws_id": "jia",
+        "amount": 1,
+        "refund_accepted_seq": 7,
+        "revenue_accepted_seq": 1,
+        "tick": 4
+      },
+      {
+        "link_id": "OL-000003",
+        "refund_id": "RF-S7-1",
+        "parcel_id": "parcel-app-s7-r2-blue",
+        "ws_id": "jia",
+        "amount": 2,
+        "refund_accepted_seq": 7,
+        "revenue_accepted_seq": 3,
+        "tick": 4
+      },
+      {
+        "link_id": "OL-000004",
+        "refund_id": "RF-S7-1",
+        "parcel_id": "parcel-app-s7-r3-blue",
+        "ws_id": "jia",
+        "amount": 6,
+        "refund_accepted_seq": 7,
+        "revenue_accepted_seq": 8,
+        "tick": 5
+      }
+    ]
+  },
+  "bank": {
+    "account": {
+      "balance": 7,
+      "updated_tick": 6,
+      "db": "runs/demo-20261204-193842/workshop_settlement/bank/bank.db"
+    },
+    "payments": [
+      {
+        "payment_id": "PAY-S7-1",
+        "ws_id": "jia",
+        "arranged_amount": 12,
+        "paid_amount": 9,
+        "status": "settled",
+        "balance_before": 9,
+        "balance_after": 0,
+        "created_tick": 4,
+        "processed_tick": 4,
+        "duplicate_count": 1
+      },
+      {
+        "payment_id": "PAY-S7-2",
+        "ws_id": "jia",
+        "arranged_amount": 8,
+        "paid_amount": 7,
+        "status": "settled",
+        "balance_before": 7,
+        "balance_after": 0,
+        "created_tick": 4,
+        "processed_tick": 4,
+        "duplicate_count": 0
+      },
+      {
+        "payment_id": "PAY-DING-1",
+        "ws_id": "ding",
+        "arranged_amount": 3,
+        "paid_amount": 3,
+        "status": "settled",
+        "balance_before": 10,
+        "balance_after": 7,
+        "created_tick": 6,
+        "processed_tick": 6,
+        "duplicate_count": 0
+      }
+    ],
+    "funded_total": 26,
+    "paid_total": 19
+  },
+  "required_beats": {
+    "two_inflight_payments_during_refund": true,
+    "one_partial_bank_arrival_with_lost_receipt": true,
+    "bank_and_settlement_restarted_separately": true,
+    "reconciliation_completes_inflight_settlement": true,
+    "new_revenue_continues_offsetting_debt": true,
+    "recalled_sibling_unshipped_has_no_revenue": true
+  }
+}

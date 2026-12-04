@@ -1,0 +1,2 @@
+{"kind": "quote_issued", "order_id": "app-retain", "quotes": [{"available": 1, "color": "white", "price": 8, "quote_id": "q-yi-white-1"}], "round_id": "app-retain-r1", "tick": 0, "ws": "yi"}
+{"color": "white", "kind": "price_changed", "new": 2, "note": "已存在保留的锁定价格不受影响", "old": 8, "tick": 4, "ws": "yi"}

@@ -1,0 +1,269 @@
+{
+  "ws_id": "jia",
+  "name": "甲",
+  "price_seq": 0,
+  "quote_seq": 4,
+  "hold_seq": 4,
+  "color_cards": {
+    "blue": {
+      "price": 99,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "jia-blue-1",
+          "color": "blue",
+          "status": "dispatched",
+          "hold_id": "hold-jia-1"
+        },
+        {
+          "piece_id": "jia-blue-2",
+          "color": "blue",
+          "status": "dispatched",
+          "hold_id": "hold-jia-2"
+        },
+        {
+          "piece_id": "jia-blue-3",
+          "color": "blue",
+          "status": "dispatched",
+          "hold_id": "hold-jia-3"
+        },
+        {
+          "piece_id": "jia-blue-4",
+          "color": "blue",
+          "status": "dispatched",
+          "hold_id": "hold-jia-4",
+          "glaze_batch": {
+            "ws_id": "jia",
+            "batch_no": "G-S7-RECALL",
+            "key": "jia::G-S7-RECALL"
+          }
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-jia-1": {
+      "hold_id": "hold-jia-1",
+      "idem_key": "app-s7-r1-r1:blue",
+      "order_id": "app-s7-r1",
+      "round_id": "app-s7-r1-r1",
+      "round_no": 1,
+      "commit_id": "app-s7-r1-r1",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "piece_id": "jia-blue-1",
+      "quote_id": "q-jia-blue-1",
+      "price_locked": 10,
+      "status": "consumed",
+      "created_tick": 0,
+      "expires_tick": 80,
+      "released_tick": null,
+      "consumed_tick": 0,
+      "parcel": {
+        "parcel_id": "parcel-app-s7-r1-blue",
+        "order_id": "app-s7-r1",
+        "color": "blue",
+        "ws_addr": "ws_jia",
+        "ws_id": "jia",
+        "ws_name": "甲",
+        "piece_id": "jia-blue-1",
+        "hold_id": "hold-jia-1",
+        "price_locked": 10,
+        "glaze_batch": null,
+        "created_tick": 0
+      }
+    },
+    "hold-jia-2": {
+      "hold_id": "hold-jia-2",
+      "idem_key": "app-s7-r2-r1:blue",
+      "order_id": "app-s7-r2",
+      "round_id": "app-s7-r2-r1",
+      "round_no": 1,
+      "commit_id": "app-s7-r2-r1",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "piece_id": "jia-blue-2",
+      "quote_id": "q-jia-blue-2",
+      "price_locked": 10,
+      "status": "consumed",
+      "created_tick": 3,
+      "expires_tick": 83,
+      "released_tick": null,
+      "consumed_tick": 3,
+      "parcel": {
+        "parcel_id": "parcel-app-s7-r2-blue",
+        "order_id": "app-s7-r2",
+        "color": "blue",
+        "ws_addr": "ws_jia",
+        "ws_id": "jia",
+        "ws_name": "甲",
+        "piece_id": "jia-blue-2",
+        "hold_id": "hold-jia-2",
+        "price_locked": 10,
+        "glaze_batch": null,
+        "created_tick": 3
+      }
+    },
+    "hold-jia-3": {
+      "hold_id": "hold-jia-3",
+      "idem_key": "app-s7-r3-r1:blue",
+      "order_id": "app-s7-r3",
+      "round_id": "app-s7-r3-r1",
+      "round_no": 1,
+      "commit_id": "app-s7-r3-r1",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "piece_id": "jia-blue-3",
+      "quote_id": "q-jia-blue-3",
+      "price_locked": 8,
+      "status": "consumed",
+      "created_tick": 4,
+      "expires_tick": 84,
+      "released_tick": null,
+      "consumed_tick": 4,
+      "parcel": {
+        "parcel_id": "parcel-app-s7-r3-blue",
+        "order_id": "app-s7-r3",
+        "color": "blue",
+        "ws_addr": "ws_jia",
+        "ws_id": "jia",
+        "ws_name": "甲",
+        "piece_id": "jia-blue-3",
+        "hold_id": "hold-jia-3",
+        "price_locked": 8,
+        "glaze_batch": null,
+        "created_tick": 4
+      }
+    },
+    "hold-jia-4": {
+      "hold_id": "hold-jia-4",
+      "idem_key": "app-s7-recall-r1:blue",
+      "order_id": "app-s7-recall",
+      "round_id": "app-s7-recall-r1",
+      "round_no": 1,
+      "commit_id": "app-s7-recall-r1",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "piece_id": "jia-blue-4",
+      "quote_id": "q-jia-blue-4",
+      "price_locked": 8,
+      "status": "consumed",
+      "created_tick": 5,
+      "expires_tick": 85,
+      "released_tick": null,
+      "consumed_tick": 5,
+      "parcel": {
+        "parcel_id": "parcel-app-s7-recall-blue",
+        "order_id": "app-s7-recall",
+        "color": "blue",
+        "ws_addr": "ws_jia",
+        "ws_id": "jia",
+        "ws_name": "甲",
+        "piece_id": "jia-blue-4",
+        "hold_id": "hold-jia-4",
+        "price_locked": 8,
+        "glaze_batch": {
+          "ws_id": "jia",
+          "batch_no": "G-S7-RECALL",
+          "key": "jia::G-S7-RECALL"
+        },
+        "created_tick": 5
+      }
+    }
+  },
+  "idem_index": {
+    "app-s7-r1-r1:blue": "hold-jia-1",
+    "app-s7-r2-r1:blue": "hold-jia-2",
+    "app-s7-r3-r1:blue": "hold-jia-3",
+    "app-s7-recall-r1:blue": "hold-jia-4"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-jia-blue-1",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "price": 10,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 4,
+      "round_id": "app-s7-r1-r1",
+      "order_id": "app-s7-r1",
+      "tick": 0
+    },
+    {
+      "quote_id": "q-jia-blue-2",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "price": 10,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 3,
+      "round_id": "app-s7-r2-r1",
+      "order_id": "app-s7-r2",
+      "tick": 3
+    },
+    {
+      "quote_id": "q-jia-blue-3",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "price": 8,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 2,
+      "round_id": "app-s7-r3-r1",
+      "order_id": "app-s7-r3",
+      "tick": 4
+    },
+    {
+      "quote_id": "q-jia-blue-4",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "price": 8,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-s7-recall-r1",
+      "order_id": "app-s7-recall",
+      "tick": 5
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "blue",
+      "old": null,
+      "new": 10,
+      "source": "setup"
+    },
+    {
+      "tick": 4,
+      "color": "blue",
+      "old": 10,
+      "new": 8,
+      "source": "script_price_change"
+    },
+    {
+      "tick": 6,
+      "color": "blue",
+      "old": 8,
+      "new": 99,
+      "source": "script_price_change"
+    }
+  ]
+}

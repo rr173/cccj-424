@@ -1,0 +1,15 @@
+{"kind": "quote_issued", "order_id": "app-s7-r1", "quotes": [{"available": 4, "color": "blue", "price": 10, "quote_id": "q-jia-blue-1"}], "round_id": "app-s7-r1-r1", "tick": 0, "ws": "jia"}
+{"color": "blue", "commit_id": "app-s7-r1-r1", "created_tick": 0, "expires_tick": 80, "hold_id": "hold-jia-1", "kind": "reserve_committed", "order_id": "app-s7-r1", "piece_id": "jia-blue-1", "price_locked": 10, "replay": false, "ws": "jia"}
+{"color": "blue", "glaze_batch": null, "hold_id": "hold-jia-1", "kind": "piece_handed_to_mailing", "order_id": "app-s7-r1", "parcel_id": "parcel-app-s7-r1-blue", "price_locked": 10, "tick": 0, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-s7-r2", "quotes": [{"available": 3, "color": "blue", "price": 10, "quote_id": "q-jia-blue-2"}], "round_id": "app-s7-r2-r1", "tick": 3, "ws": "jia"}
+{"color": "blue", "commit_id": "app-s7-r2-r1", "created_tick": 3, "expires_tick": 83, "hold_id": "hold-jia-2", "kind": "reserve_committed", "order_id": "app-s7-r2", "piece_id": "jia-blue-2", "price_locked": 10, "replay": false, "ws": "jia"}
+{"color": "blue", "glaze_batch": null, "hold_id": "hold-jia-2", "kind": "piece_handed_to_mailing", "order_id": "app-s7-r2", "parcel_id": "parcel-app-s7-r2-blue", "price_locked": 10, "tick": 3, "ws": "jia"}
+{"color": "blue", "kind": "price_changed", "new": 8, "note": "已存在保留的锁定价格不受影响", "old": 10, "tick": 4, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-s7-r3", "quotes": [{"available": 2, "color": "blue", "price": 8, "quote_id": "q-jia-blue-3"}], "round_id": "app-s7-r3-r1", "tick": 4, "ws": "jia"}
+{"color": "blue", "commit_id": "app-s7-r3-r1", "created_tick": 4, "expires_tick": 84, "hold_id": "hold-jia-3", "kind": "reserve_committed", "order_id": "app-s7-r3", "piece_id": "jia-blue-3", "price_locked": 8, "replay": false, "ws": "jia"}
+{"color": "blue", "glaze_batch": null, "hold_id": "hold-jia-3", "kind": "piece_handed_to_mailing", "order_id": "app-s7-r3", "parcel_id": "parcel-app-s7-r3-blue", "price_locked": 8, "tick": 4, "ws": "jia"}
+{"color": "blue", "glaze_batch": {"batch_no": "G-S7-RECALL", "key": "jia::G-S7-RECALL", "ws_id": "jia"}, "kind": "piece_glaze_attached", "piece_id": "jia-blue-4", "tick": 5, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-s7-recall", "quotes": [{"available": 1, "color": "blue", "price": 8, "quote_id": "q-jia-blue-4"}], "round_id": "app-s7-recall-r1", "tick": 5, "ws": "jia"}
+{"color": "blue", "commit_id": "app-s7-recall-r1", "created_tick": 5, "expires_tick": 85, "hold_id": "hold-jia-4", "kind": "reserve_committed", "order_id": "app-s7-recall", "piece_id": "jia-blue-4", "price_locked": 8, "replay": false, "ws": "jia"}
+{"color": "blue", "glaze_batch": {"batch_no": "G-S7-RECALL", "key": "jia::G-S7-RECALL", "ws_id": "jia"}, "hold_id": "hold-jia-4", "kind": "piece_handed_to_mailing", "order_id": "app-s7-recall", "parcel_id": "parcel-app-s7-recall-blue", "price_locked": 8, "tick": 5, "ws": "jia"}
+{"color": "blue", "kind": "price_changed", "new": 99, "note": "已存在保留的锁定价格不受影响", "old": 8, "tick": 6, "ws": "jia"}

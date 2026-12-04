@@ -7,13 +7,28 @@
 接收端确认两份色片都实际寄出后才能对客户完成。
 
 本仓库是一个**纯 Python 标准库、可确定性复现、自带不变量校验**的完整模拟
-系统：7 个剧本、24 个自动化测试；`demo` 一次运行共执行 **183 条检查**
-（剧本专属 `S0-*…S6-*` 断言 + 基于落盘产物的 `V01–V16` 不变量），全部
+系统：8 个剧本、36 个自动化测试；`demo` 一次运行共执行 **250 条检查**
+（剧本专属 `S0-*…S7-*` 断言 + 基于落盘产物的 `V01–V20` 不变量），全部
 通过（退出码 0）；独立 `verify` 子命令可对历史运行复算落盘不变量
-（旧 6 剧本 85 条；含召回剧本的新运行根共 122 条，其中剧本6 37 条）。
-`./run_demo.sh` 一键复现；`./run_recall_demo.sh` 单独复现釉料批次召回演示。
+（8 个剧本目录的纯落盘校验合计 165 条，其中剧本7 结算/银行 V17–V20 共
+43 条）。`./run_demo.sh` 一键复现；`./run_recall_demo.sh` 单独复现釉料
+批次召回演示；`./run_settlement_demo.sh` 单独复现工坊货款结算演示。
 
-> **新增：釉料批次召回服务**（`pottery/recall.py` + 剧本6 `glaze_recall`）。
+> **新增：工坊货款结算服务**（`pottery/settlement.py` + `pottery/bank.py`
+> + 剧本7 `workshop_settlement`）。结算服务以**独立寄出端 SQLite 中
+> `status=sent` 的包裹原锁定价**逐包裹确认收入（每包裹一次、永不改写；
+> 召回未寄的同单兄弟片不影响已寄片收入）；客服退款按编号+原包裹+正整数
+> 金额登记、同包裹累计不超收入；收入与退款按结算受理序号 FIFO 逐笔抵扣
+> （保留配对关系、欠款结转后来收入）；运营按付款编号+工坊+正整数上限
+> 受理付款，按最早剩余收入固定逐包裹分配并在结果明确前冻结；独立持久
+> 银行（`bank/bank.db`，另有 stdio 进程入口）按付款编号以
+> `min(安排额, 当时余额)` 唯一出款（可部分、可为零）；结算按原分配顺序
+> 拆分实际到账，短款释放回池；回执丢失/延迟/重复、结算与银行分别重启后
+> 可对账幂等完成。剧本7 完整演示「同工坊两笔在途付款期间发生退款 →
+> 银行一笔部分到账且回执丢失 → 双端重启 → 恢复对账 → 新收入继续抵扣
+> 欠款」。详见 [第 9 节](#9-工坊货款结算服务新增)。
+
+> **既有：釉料批次召回服务**（`pottery/recall.py` + 剧本6 `glaze_recall`）。
 > 工坊登记釉料批次（原料 / 分装 / 混成，`工坊::批号` 复合身份、跨工坊引用、
 > 来源登记后固定成图），每片可追溯色片绑定一个实际交接批次；运营按召回编号
 > 指定问题批次，服务按来源图任意层闭包命中（多路径去重、未追溯不按颜色推断），
@@ -52,6 +67,13 @@
 | 结果按包裹列出工坊、相关批次、订单、颜色、客户，分「已寄出，需通知客户」「未寄出，已拦截」；以寄出端实际落盘确认为准 | `RecallService.query_report/render_report` 直读 `mail.db`  parcels；`status=sent` → 通知桶，其余 → 拦截桶；客户名取协调器订单快照 `customer_name` | `S6-25/26/27/29`；`recall_report.json`；CLI `recall query` |
 | 召回生效后命中片不能再确认寄出；晚到命中包裹拦截并列清单；生效后新登记衍生批同样受约束；干净来源照常寄出 | `MailingService` 新增 `recalls/recall_scopes` 表与 `confirm_sent` 闸门（`recall_blocked`）；`receive_parcel` 落盘即打 `recall_hold`；范围带版本同步、查询按当前图动态闭包；协调器见 `recall_hold` 转 `RECALL_INTERCEPTED` | `S6-13/14/15/16/18/22/23/24/30`；`V16`；独立进程测试 `MailingRecallGateProcessTests` |
 | 召回/确认交错、断连或重启可显示处理中，恢复后有明确结果；寄出端独立持久 | 范围同步走总线 `recall_scope_sync(_reply)` + SQLite 持久；断链时 `sync_state=pending`，报告 `disposition_state=processing` 并列在途项；恢复 `RecallActor.reconcile` + 协调器重启补投；寄出端 kill/重启后闸门仍在 | `S6-19/21/22/24`；`tests/test_recall.py::test_recall_gate_persists_across_process_restart` |
+| 结算收入只认独立寄出端已确认寄出的包裹，每包裹一次、取原锁定价；同单另片召回未寄不影响已寄片；未确认寄出无收入；改价/改单不改写 | `settlement.py::SettlementService.ingest_mailing` 直读 `mail.db` parcels，仅 `status=sent` 入账，键为 `parcel_id` 幂等，`amount=locked_price` 固定；剧本7 O4 蓝片召回拦截无收入、同单丁白已寄仍计 1 元；`verifier V17` 全量对应复算 | `S7-01/02/16/19/20`；`tests/test_settlement.py::test_revenue_only_for_sent_parcels...`；`V17` |
+| 客服登记已办妥退款：退款编号+原包裹+正整数金额；同包裹累计≤收入；退款从所属工坊货款收回；编号幂等/冲突 | `register_refund` 校验正整数、包裹须有收入、`Σ同 parcel 退款+本次 ≤ amount`；同号同内容幂等、同号异内容 `RefundIdConflict`（CLI 退出码 2）；退款按 `ws_id` 入工坊台账 | `S7-07/08`；`test_refund_cap_validation_idempotency_and_conflict`；CLI `settle refund` |
+| 未到账且未安排付款的收入按受理先后 FIFO 抵扣未收回退款，保留逐笔关系；余额=抵扣后剩余；欠款结转后来收入 | 全局 `accept_seq`（收入/退款/付款共用）；`_offset_sweep` 以「最旧未清退款 × 最旧自由收入（`amount-offset-reserved-arrived>0`）」贪心配对，写 `offset_links`（link_id/双方序号/金额）与事件；付款结果释放与新收入入账都触发收敛 | `S7-07/12/14/17`；`test_fifo_offset_across_parcels...`、`test_later_ingested_revenue_recovers_carried_refund`；`V18/V20` |
+| 同工坊多笔在途付款；按付款编号指定工坊与正整数上限；按最早剩余收入安排且≤可支付余额；受理即固定金额与逐包裹分配，结果明确前冻结；零余额拒绝且无部分账目 | `schedule_payment` 先收敛抵扣再算 `payable_balance`，`arranged=min(cap,balance)`，按收入 `accepted_seq` FIFO 生成 `allocations` 并增 `reserved`；先试算后一次性落盘，拒绝不建单/不占序号；同号同内容返回原单、异内容 `PaymentIdConflict` | `S7-04/05/06/09`；`test_payment_fifo_cap_rejection...`；`V18` |
+| 独立持久银行接收端；可补充资金；按付款编号记账，出款=min(安排额,当时可用资金)（可为零）；一笔付款唯一最终结果 | `bank.py::BankService` 自有 `bank/bank.db`（account/bank_payments/bank_events）；`fund` 注资；`pay` 以 `payment_id` 主键幂等，首次 `paid=min(arranged,balance)` 并扣余额，重送返回原结果不二次扣款；另有 `bank_stdio.py` 真子进程入口与 `bank-server` CLI | `S7-03/10/11/22`；`test_bank_partial_result_split...`、`BankStdioProcessTests`；`V19` |
+| 结算拿结果后按原分配顺序定各包裹实际到账，未到账部分重新可抵扣/下次付款；新退款可在结果未明期间登记且不改写在途安排；已到账历史不因退款改写 | `apply_bank_result` 严格按 `allocations` 原序把 `paid` 拆到包裹（顺序内 min），增 `arrived`、释放全部 `reserved`，再跑抵扣收敛；已 `settled` 的付款重复结果幂等、异结果拒绝；抵扣池排除 `arrived/reserved` | `S7-12/14/15`；`test_bank_partial_result_split_and_reconcile_and_duplicate`、`test_refund_carries_when_revenue_reserved...`；`V18` |
+| 结算与银行可分别重启；回执丢失/延迟/重复；重送同付款号得原安排与最终结果（未明显示在途），不因余额变化再次付款；恢复后对账完成；查询展示完整明细 | 两者独立目录/存储，World 提供 `crash_restart_settlement/bank`；总线 `bank_pay(_reply)/bank_query(_reply)` 可阻断/重放；`SettlementActor` 幂等应用回执，`reconcile_via_bus` 与 CLI `settle reconcile` 直读 bank.db 补落；`workshop_view`/`render_workshop`/`settle query --json` 逐包裹五额+退款+付款原安排/到账分配 | `S7-10/11/13/14/15/21/23`；`test_settlement_and_bank_restart_preserve_ledger`；`tests/test_settlement.py::test_cli_settle_query...` |
 | 召回不改原订单承诺与锁定价；被拦截片不算已寄出、未发齐订单不完成 | 新增终态 `RECALL_INTERCEPTED`（`model.OrderStatus`）；`_recall_intercept_order` 保留 `promise.total` 与各行锁价、发 `conclusion_recall_intercepted`；完成仍严格要求两包裹 `sent`；`V16` 断言拦截单不得 COMPLETED | `S6-17/23/30`；`V01/V15/V16` |
 
 ### 关于“报价 4”的两种时间结构（关键设计判断）
@@ -103,17 +125,27 @@
    │ CLI: pottery.cli recall register-batch/bind/issue/         │
    │      activate/sync/query/notify；独立进程寄出端 stdio     │
    └───────────────────────────────────────────────────────────┘
+   ┌──────────────────────────────────────────────┐   ┌──────────────────┐
+   │ 工坊货款结算服务 SettlementActor（新增）       │◄─►│ 独立银行接收端    │
+   │ settlement/settlement_state.json + events   │bank│ BankActor        │
+   │ 收入=mail.db sent 包裹原锁定价(每包裹一次)    │pay/│ bank/bank.db     │
+   │ 退款 FIFO 逐笔抵扣 · 付款固定分配/在途冻结     │qry/│ 账户余额+付款编号 │
+   │ 到账按原分配序拆分 · 重启/对账/幂等           │rep-│ 唯一出款 min(安排,│
+   │ CLI: settle ingest/refund/pay/bank-pay/      │ly  │  余额)，可部分/零 │
+   │      reconcile/query                        │   │ CLI bank-server  │
+   └──────────────────────────────────────────────┘   └──────────────────┘
    所有消息经 Bus（messages.jsonl 全量审计），支持断链/延迟/重放/崩溃清队列
 ```
 
 - **进程边界的真实性**：各 actor（客户、协调器、各工坊、寄出端、召回服务、
-  剧本6 的邮政回执槽）共享同一个确定性消息总线（便于剧本精确
-  注入故障与逐消息取证），但每个服务拥有**独立持久化目录与存储**
-  （工坊/协调器/召回为原子 JSON 快照 + JSONL 审计；寄出端为 SQLite，
-  召回范围也落在 mail.db 的 `recalls/recall_scopes` 表），
-  重启即从磁盘重建。寄出端另外提供**真正的独立 OS 进程**入口
-  `pottery/mailing_stdio.py`（支持 `recall_sync`），由测试以子进程
-  kill/重启验证包裹、确认与召回闸门持久化。
+  结算服务、银行、剧本6 的邮政回执槽）共享同一个确定性消息总线（便于剧本
+  精确注入故障与逐消息取证），但每个服务拥有**独立持久化目录与存储**
+  （工坊/协调器/召回/结算为原子 JSON 快照 + JSONL 审计；寄出端与银行为
+  各自独立的 SQLite `mail.db` / `bank.db`，召回范围落在 mail.db 的
+  `recalls/recall_scopes` 表），重启即从磁盘重建。寄出端与银行另外提供
+  **真正的独立 OS 进程**入口 `pottery/mailing_stdio.py`（支持
+  `recall_sync`）与 `pottery/bank_stdio.py`，由测试以子进程 kill/重启
+  验证包裹、召回闸门、银行账户与付款结果持久化。
 - **确定性时钟** `Clock`（整数 tick）：剧本推进时间、安排超时/TTL/逆转
   时刻；不依赖真实 sleep，整套套件秒级跑完且可复现。
 
@@ -170,6 +202,7 @@
 | `crash_after_promise` | 承诺后协调器崩溃重启 + 寄出端 SQLite 进程式重启 | 恢复摘要 `resumed_promised=[app-retain]`，总价 4 完成，两包裹 `locked_price=2` |
 | `partition_recovery` | 工坊链路全断、报价超时重试、恢复后重询价、idem_key 重复提交 | 12 条 blocked 审计；恢复后第 4 轮锁定 4 元完成；重复提交命中同一申请 |
 | `glaze_recall` | **釉料批次召回全套**：跨工坊原料→混批→二层分装来源图、片绑定随包裹带出；包裹 A 确认已落盘但回执丢失；包裹 B 确认请求延迟到召回生效后被闸门拒绝；断链期间晚登记衍生批+晚到订单显示处理中，恢复重同步+协调器重启补投后明确；寄出端重启闸门仍在；干净订单召回期间照常完成；客户召回通知 outbox | 32 条 `S6-*` + 37 条落盘不变量全过；最终清单 **1 件已寄出需通知（王秀兰/甲蓝/问题批）+ 3 件未寄出已拦截（陈静混批蓝、陈静二层分装白、孙磊晚衍生蓝）**；产物 `recall_report.json` |
+| `workshop_settlement` | **工坊货款结算全套**：甲蓝三笔真实寄出收入（10/10/8，含改价 10→8→99 免疫）与丁白四笔 1 元；银行注资后 **P1(上限12) 按 FIFO 分配 R1=10+R2=2、P2(上限10) 分配 R2=8，两笔在途并存且池满**；零余额第三笔付款被拒；**在途期间登记退款 RF=10（指定 R2）全额结转**；退款幂等/冲突/超额/非法纪律；**P1 银行部分出款 9/12 且回执被阻断丢失**，银行重启结果仍在、重送不二次扣款；P2 部分出款 7/8 正常回执，短款 1 先抵扣；**结算重启**后总线对账补应用 P1（按原序 R1→9/R2→0），收敛后退款尚欠 6；重复回执/重复应用幂等；**O7-3 新收入 R3=8 入账继续抵扣 6 清欠**；O7-4 召回对照（蓝片拦截无收入、同单丁白已寄计 1）；丁 PAY-DING-1 全额 3 到账；银行资金守恒 26 注资=19 出款+7 余额 | 24 条 `S7-*` + 43 条落盘不变量（含 V17–V20）全过；产物 `settlement_report.json`（阶段快照）与 `settlement_ledger.txt`（中文核对单）；`./run_settlement_demo.sh` 一键复现 |
 
 每个剧本目录包含：
 
@@ -186,11 +219,19 @@ runs/demo-<时间戳>/<剧本名>/
 │   ├── recall_state.json            # 批次来源图 / 片绑定 / 召回单（原子快照）
 │   ├── recall_events.jsonl          # 登记/生效/范围扩展/同步审计
 │   └── notifications.jsonl         # `recall notify` 生成的客户通知 outbox
+├── settlement/                      # 工坊货款结算服务（剧本7；CLI settle 也会在任意剧本目录创建）
+│   ├── settlement_state.json        # 逐包裹收入 / 退款单 / 付款单 / offset_links（原子快照）
+│   └── settlement_events.jsonl      # 收入确认/退款登记/逐笔抵扣/付款受理/银行落账审计
+├── bank/                            # 独立持久银行接收端（SQLite bank.db）
+│   ├── bank.db                      # bank_account / bank_payments（按付款编号唯一结果）/ bank_events
+│   └── bank.db-wal、bank.db-shm     # SQLite WAL 文件
 ├── ws_jia/ ws_yi/ ws_bing/ ws_ding/ ws_wu/   # 各工坊独立状态（色片含 glaze_batch）
 │   ├── workshop_state.json
 │   └── workshop_events.jsonl
 ├── mailing/mail.db                 # SQLite：parcels / mail_events / recalls / recall_scopes
-└── recall_report.json               # 剧本6 各阶段处置报告（processing→definite）
+├── recall_report.json               # 剧本6 各阶段处置报告（processing→definite）
+├── settlement_report.json          # 剧本7 各阶段账目快照 + 最终全量视图 + 规定剧情节点
+└── settlement_ledger.txt            # 剧本7 最终中文货款结算核对单
 ```
 
 ## 5. 运行方式
@@ -198,41 +239,44 @@ runs/demo-<时间戳>/<剧本名>/
 环境：Python 3.11（仅标准库；无需联网、无需第三方依赖）。
 
 ```bash
-# 一键：7 个剧本 + 全部不变量校验，产物在 runs/demo-<时间戳>/
+# 一键：8 个剧本 + 全部不变量校验，产物在 runs/demo-<时间戳>/
 ./run_demo.sh
 
 # 只跑釉料批次召回演示（剧本6），并在结尾打印完整中文处置清单
 ./run_recall_demo.sh
 python3 demo.py recall-demo --root /tmp/my-recall
 
+# 只跑工坊货款结算演示（剧本7：在途付款/退款抵扣/部分到账回执丢失/重启对账）
+./run_settlement_demo.sh
+python3 demo.py settlement-demo --root /tmp/my-settlement
+
 # 或直接用模块/启动器（启动器兼容 python3 -I 隔离模式）
 python3 demo.py demo
 python3 -m pottery.cli demo --root /tmp/myrun --only reversal_trap
 python3 -m pottery.cli demo --only glaze_recall   # 只跑召回剧本
+python3 -m pottery.cli demo --only workshop_settlement  # 只跑结算剧本
 
 # 只跑一个剧本
 python3 -m pottery.cli scenario overlap_quote4_literal
 python3 -m pottery.cli scenario glaze_recall
+python3 -m pottery.cli scenario workshop_settlement
 
 # 对已有运行目录重做落盘校验（剧本目录或含 summary.json 的运行根均可）
 python3 demo.py verify runs/demo-<时间戳>
 
-# 自动化测试（24 个，含独立进程寄出端持久化 + 召回闸门跨重启）
+# 自动化测试（36 个，含独立进程寄出端/银行持久化 + 召回闸门跨重启 + 结算全链路）
 ./run_tests.sh
 python3 -m unittest discover -s tests -v
 python3 -I -m unittest discover -s tests      # 隔离模式同样通过
 
 # 单独启动独立进程版寄出接收端（JSON-lines over stdio，支持 recall_sync）
 python3 -m pottery.mailing_stdio --state-dir /tmp/mail-state
-# 输入示例：
-# {"id":1,"op":"ping"}
-# {"id":2,"op":"receive","parcel":{"parcel_id":"p1","order_id":"o1","color":"blue",
-#   "ws_id":"jia","ws_name":"甲","piece_id":"jia-blue-1","price_locked":2,
-#   "glaze_batch":{"ws_id":"jia","batch_no":"G-JIA-RAW","key":"jia::G-JIA-RAW"}}}
-# {"id":3,"op":"recall_sync","recall":{"recall_id":"R1","target_key":"jia::G-JIA-RAW",
-#   "status":"effective","version":1,"scope_keys":["jia::G-JIA-RAW"]}}
-# {"id":4,"op":"confirm_sent","parcel_id":"p1"}   # → {"ok":false,"reason":"recall_blocked"}
-# {"id":5,"op":"order_status","order_id":"o1"}
+# 单独启动独立进程版银行接收端（JSON-lines over stdio）
+python3 -m pottery.bank_stdio --state-dir /tmp/bank-state
+# 银行 stdio 输入示例：
+# {"id":1,"op":"fund","amount":100}
+# {"id":2,"op":"pay","payment_id":"PAY-1","ws_id":"jia","amount":12}
+# {"id":3,"op":"query","payment_id":"PAY-1"}   # 重送同号返回原结果
 ```
 
 ### 釉料召回后端操作入口（`python3 -m pottery.cli recall ...`）
@@ -271,6 +315,50 @@ cast=RECALL_CAST)` 后用 `w.register_glaze_batch(...)`、`w.bind_glaze(...)`、
 `w.crash_restart_mailing()/w.restart_coord()/w.crash_restart_recall()` 可注入
 寄出端/协调器/召回服务重启。
 
+### 工坊货款结算后端操作入口（`python3 -m pottery.cli settle ...` / `bank ...`）
+
+对任意已跑出的剧本目录（或全新目录）执行；结算台账在 `<D>/settlement/`，
+银行库在 `<D>/bank/bank.db`，收入依据是 `<D>/mailing/mail.db`：
+
+```bash
+D=runs/settlement-demo-<时间戳>/workshop_settlement
+# 0) 一键演示（内部跑剧本7 并打印完整核对单）
+python3 demo.py settlement-demo --root /tmp/my-settlement
+# 1) 从独立寄出端确认收入：所有 status=sent 包裹逐笔入账（幂等，取原锁定价）
+python3 -m pottery.cli settle ingest --dir "$D"
+# 2) 客服登记已办妥退款（正整数；同包裹累计≤收入；同号同内容幂等、换内容退出码 2）
+python3 -m pottery.cli settle refund --dir "$D" \
+  --refund-id RF-2026-001 --parcel parcel-app-s7-r2-blue --amount 10
+# 3) 运营按付款编号指定工坊与正整数上限受理（FIFO 固定逐包裹分配；零余额退出码 2）
+python3 -m pottery.cli settle pay --dir "$D" --payment-id PAY-2026-001 \
+  --ws jia --cap 12
+# 4) 向独立银行付款账户补充资金 / 查看账户与按编号记账结果
+python3 -m pottery.cli bank fund --dir "$D" --amount 100
+python3 -m pottery.cli bank status --dir "$D" --json
+# 5) 直连银行按付款编号出款并立即把最终结果落结算账（正常连通路径）
+python3 -m pottery.cli settle bank-pay --dir "$D" --payment-id PAY-2026-001
+# 6) 回执丢失/延迟或结算重启后的恢复对账：直读 bank.db 补落全部在途付款
+python3 -m pottery.cli settle reconcile --dir "$D"
+python3 -m pottery.cli settle reconcile --dir "$D" --payment-id PAY-2026-001
+# 7) 查询：每家工坊逐包裹 收入/已抵扣/在途/实际到账/可用、未收回退款明细、
+#    每笔付款原安排与最终到账分配（--json 同时附银行账户与付款台账）
+python3 -m pottery.cli settle query --dir "$D"
+python3 -m pottery.cli settle query --dir "$D" --ws jia
+python3 -m pottery.cli settle query --dir "$D" --json
+```
+
+作为库使用时参考 `pottery/settlement_scenario.py`：`World(root,
+"workshop_settlement", cast=SETTLEMENT_CAST)` 已装配结算+银行 actor；
+常用入口 `w.ingest_settlement()`、`w.settle_refund(...)`、
+`w.settle_payment(...)`、`w.fund_bank(...)`、
+`w.dispatch_payment_to_bank(...)`（经总线，回执可被链路阻断/重放）、
+`w.reconcile_settlement_via_bus()`、
+`w.reconcile_settlement_from_bank_db()`、
+`w.crash_restart_settlement()/w.crash_restart_bank()`；核心算法在
+`pottery/settlement.py::SettlementService`（与传输无关，CLI/actor/测试共用），
+银行核心在 `pottery/bank.py::BankService`，独立进程入口
+`python3 -m pottery.bank_stdio --state-dir <dir>`。
+
 ## 6. 校验器检查项（`pottery/verifier.py`，全部基于落盘产物）
 
 - `V01` 每个申请终态且有明确结论；`V15` 客户收到对应终态通知；
@@ -290,18 +378,34 @@ cast=RECALL_CAST)` 后用 `w.register_glaze_batch(...)`、`w.bind_glaze(...)`、
   落盘状态一致：已 sent 命中片不带拦截标记（→需通知），未寄命中片必有
   `recall_hold`（→已拦截），范围键已持久化进 mail.db `recall_scopes`，
   含被拦截片的订单绝不为 COMPLETED。
+- `V17`（结算台账存在时）每笔结算收入都对应 mail.db 中 `sent` 包裹、
+  金额等于 `locked_price`、工坊归属一致；每个 sent 包裹恰好一笔收入
+  （收入权威与每包裹一次）。
+- `V18` 结算台账守恒：逐包裹 `offset+reserved+arrived ≤ amount` 且
+  `offset` 等于抵扣链接合计；退款 `recovered` 等于链接合计且同包裹累计
+  退款不超收入；在途付款分配合计 = 行 `reserved`、已结清到账拆分合计 =
+  行 `arrived`；付款分配合计=安排额；已结清付款的逐包裹到账按原分配顺序
+  独立重算 FIFO 一致。
+- `V19` 银行 `bank.db` 与结算付款编号一一对应、安排额一致、已结清出款额
+  一致；银行出款不超安排；账户守恒 `Σ注资 − Σ出款 = 当前余额`；每编号
+  仅一行最终记账（重送只增 `duplicate_count`）。
+- `V20` 收入/退款/付款共用的受理序号全局唯一；登记/受理/抵扣/落账审计
+  事件齐全；消息审计无处理器异常（非报价类重放的幂等由 V18/V19 与
+  `S7-15` 覆盖，`V09` 只针对旧报价回复重放）。
 
-剧本专属断言以 `S0-* … S6-*` 编号写入各 `report.json`（剧本6 共 32 条
-`S6-*`）。
+剧本专属断言以 `S0-* … S7-*` 编号写入各 `report.json`（剧本6 共 32 条
+`S6-*`，剧本7 共 24 条 `S7-*`）。
 
 ## 7. 边界与说明
 
 - 总线 actor 运行时是**确定性进程内模拟**：消息传递、断链、重放、崩溃清队
   都有显式实现与审计；它不是真实网络栈。服务的持久化与恢复逻辑与传输
-  解耦（消息就是纯 dict 信封），寄出端另有真实子进程 + SQLite 验证。
+  解耦（消息就是纯 dict 信封），寄出端与银行另有真实子进程 + SQLite
+  验证（`mailing_stdio.py` / `bank_stdio.py`，测试以 kill/重启覆盖）。
   若要扩展为多机部署，只需为 `Bus.send` 提供 Unix socket/TCP 传输
-  （`pottery/cli.py mail-server` 已是 stdio 进程边界的样例）；召回范围
-  同步消息 `recall_scope_sync` 走同一总线，CLI 也可直连 SQLite 落范围。
+  （`pottery/cli.py mail-server`、`bank-server` 已是 stdio 进程边界的
+  样例）；召回范围同步消息 `recall_scope_sync` 与银行付款消息
+  `bank_pay/bank_query` 走同一总线，CLI 也可直连各自 SQLite 落账/对账。
 - 价格为整数元、tick 为逻辑时间；数值仅用于清晰表达题例（2/8 等），
   协议本身与单位无关。
 - 本项目不依赖任何外部服务或网络访问。
@@ -403,3 +507,172 @@ O4 app-r6-clean 赵敏：戊蓝干净(5) + 乙白-2 干净(6)，召回生效期�
 `yi-white-3` 未绑定备用片保持未追溯。运行 `./run_recall_demo.sh` 可复现
 完整中文清单；`python3 -m pottery.cli verify runs/demo-<时间戳>/glaze_recall`
 可对落盘产物复算含 V14/V16 在内的 37 条不变量。
+
+---
+
+## 9. 工坊货款结算服务（新增）
+
+### 9.1 领域模型与账本恒等式
+
+结算服务 `pottery/settlement.py` 拥有独立目录 `settlement/`
+（`settlement_state.json` 原子快照 + `settlement_events.jsonl` 审计），
+银行 `pottery/bank.py` 拥有独立 SQLite `bank/bank.db`。两者与协调器/
+工坊/寄出端/召回的存储互不共享，可分别重启。台账四类对象：
+
+- **逐包裹收入 `revenue[parcel_id]`**：只在 `ingest_mailing(mail_rows)`
+  时产生，权威来源是寄出端 `mail.db` 中 `status='sent'` 的行；
+  `amount = locked_price`（原锁定价，入账后任何改价/改单都不改写），
+  `parcel_id` 主键保证每包裹一次；未 sent（含召回拦截、延迟未确认）
+  不产生收入。每行四个资金分项：
+  `offset`（已抵扣退款）、`reserved`（已受理未最终的付款分配额=在途）、
+  `arrived`（银行最终实际到账）、以及派生的
+  `available = amount - offset - reserved - arrived`（可用额）。
+  恒等式 `amount = offset + reserved + arrived + available` 由 `V18`
+  逐行复算。
+- **退款单 `refunds[refund_id]`**：客服登记「已办妥」退款，内容为
+  `{refund_id, parcel_id（原包裹）, ws_id（派生自收入行）, amount}`；
+  校验正整数、原包裹已有收入、`Σ 同一 parcel_id 的退款金额 + 本次
+  ≤ 该包裹收入`。状态 `outstanding/partial/recovered`，`recovered`
+  为已抵扣额，`links` 是本退款的逐笔配对副本。
+- **付款单 `payments[payment_id]`**：运营请求内容为
+  `{payment_id, ws_id, cap（正整数上限）}`；受理后固定
+  `arranged_amount = min(cap, 当时可支付余额)` 与
+  `allocations=[{parcel_id, amount}]`（FIFO 原分配顺序，不可变）；
+  状态 `in_flight → settled`，结算后写 `bank_paid_amount` 与
+  `arrivals=[{parcel_id, arranged, arrived}]`。
+- **抵扣链接 `offset_links[]`**：只增台账，每条
+  `{link_id, refund_id, parcel_id, amount, refund_accepted_seq,
+  revenue_accepted_seq, tick}` 保留「哪笔退款、在什么受理序下、抵扣了
+  哪个包裹的多少收入」的逐笔关系；一笔退款可拆多包裹，一片收入可被
+  多笔退款抵扣。
+
+收入入账、退款登记、付款/退款/付款受理共用全局单调计数器
+`accept_seq`（`V20` 校验唯一），这就是「结算服务受理先后顺序」的
+确定性依据；所有写操作先校验/试算、最后一次性 `DurableState.save()`
+（原子替换快照），拒绝路径不建单、不占序号、不改余额。
+
+### 9.2 FIFO 逐笔抵扣
+
+`SettlementService._offset_sweep(ws_id)` 是收敛式配对引擎，在**每次**
+可能改变自由池的受理后运行（退款登记、收入入账、付款结果落账释放）：
+
+1. 取工坊内受理序最旧的未清退款（`recovered < amount`），缺口
+   `need`；
+2. 取工坊内受理序最旧且 `available > 0` 的收入包裹；
+3. `take = min(need, available)`，增该包裹 `offset`、增退款
+   `recovered`，追加一条 `offset_links` 与 `refund_offset` 事件；
+4. 重复直到退款清或无合格收入（此时退款结转，等待后来收入或在途释放）。
+
+注意抵扣池**只含** `available>0` 的收入：已到账（`arrived`）与已安排
+在途（`reserved`）的份额都不可再抵扣——「新退款允许在银行结果未明期间
+登记，但不能改写已安排付款或把在途金额当成可用款」「已经到账的历史
+不能因退款改写」由此保证。付款安排同样以抵扣收敛后的
+`payable_balance = Σ available` 为上限，并按收入受理序「最早剩余收入」
+分配；同一工坊可有多笔 `in_flight` 付款，后受理的付款只看到前序付款
+预留后的剩余。
+
+### 9.3 独立银行与到账拆分
+
+`BankService`（actor 总线地址 `bank`，另有 `bank_stdio.py` 真进程）：
+
+- `fund(amount)` 增 `bank_account.balance`（`account_funded` 事件）；
+- `pay(payment_id, ws_id, arranged_amount)` 以 `payment_id` 为主键：
+  首次记账 `paid = min(arranged, balance)`（资金不足部分到账，余额为 0
+  时 `paid=0`），扣减余额并落 `bank_payments` 最终行；同编号重送只增
+  `duplicate_count` 并返回首次结果，**绝不二次扣款**；
+- 银行结果经总线 `bank_pay_reply` / `bank_query_reply` 回结算；回执可被
+  链路阻断（丢失）、延迟、重放。结算 `apply_bank_result` 是唯一落账
+  入口且幂等：已 `settled` 的付款收到相同 `paid` 返回
+  `duplicate_result`，收到不同结果拒绝（一笔付款只有一次最终结果）。
+- 拆分规则严格按付款 **原分配顺序** 遍历 `allocations`，对银行出款
+  `paid` 做顺序内 FIFO：`arrive_i = min(alloc_i, 剩余 paid)`；随后
+  对每个分配行 `reserved -= alloc_i`（整笔预留释放）、
+  `arrived += arrive_i`。未到账的短款因此回到 `available`，并立即触发
+  抵扣收敛（可抵扣退款）或留待下次付款。
+
+恢复对账两条路径：总线恢复后 `SettlementActor.reconcile_via_bus()`
+对所有 `in_flight` 付款发 `bank_query`（剧本7 演示）；CLI/重启后用
+`settle reconcile` 直读 `bank.db` 调 `reconcile_from_bank` 补落。
+结算与银行各自重启都从磁盘重建（剧本7 在 P1 结果丢失后分别重启银行、
+结算并对账；`tests/test_settlement.py` 另有重启持久化与 stdio 子进程
+用例）。重送同一付款编号的 `settle pay` 也只返回原安排与当前状态
+（未明时 `status=in_flight`），不重新分配。
+
+### 9.4 查询视图
+
+`SettlementService.workshop_view(ws)` / `all_workshops_view()` 与
+`SettlementService.render_workshop/render_all` 提供：
+
+- 工坊汇总：收入合计、已抵扣、在途、实际到账、可用；退款笔数/总额/
+  已收回/未收回；付款笔数/在途数/安排合计/到账合计；
+- **逐包裹**：`revenue_amount / offset_amount / in_flight_amount /
+  arrived_amount / available_amount`、受理序、该包裹的全部抵扣链接与
+  付款分配；
+- **未收回退款明细**：编号、原包裹、登记额、已收回、未收回、状态与
+  逐笔抵扣去向；
+- **每笔付款**：编号、工坊、cap、固定安排额、原分配顺序、状态
+  （在途/已结清）、银行最终出款合计与逐包裹「安排→实际到账」。
+
+CLI `settle query --dir <D> [--ws <id>] [--json]` 输出该视图，
+`--json` 还附带银行账户与全部付款记账；剧本7 结束时另写
+`settlement_ledger.txt` 中文核对单与 `settlement_report.json`
+（含 `stage_two_inflight_refund`、`stage_p1_partial_receipt_lost`、
+`stage_after_p2`、`stage_after_reconcile`、
+`stage_new_revenue_clears_debt` 阶段快照与 `required_beats` 节点）。
+
+### 9.5 剧本7 的规定剧情与账目（可复现的数字证据）
+
+演员表仅两家：甲 `jia` 蓝片初始 10 元 4 片（主线），丁 `ding` 白片
+1 元 4 片（多工坊对照）；订单仍由既有协调器/保留/寄出协议自然产生。
+甲工坊 FIFO 收入序与最终账目：
+
+| 收入行 | 来源包裹 | 原锁定价 | 最终 抵扣 | 最终 到账 | 可用 | 说明 |
+|---|---|---:|---:|---:|---:|---|
+| R1 | `parcel-app-s7-r1-blue`（O7-1，t 早期） | 10 | 1（OL-000002，RF 经 P1 短款释放配对） | 9（P1 部分到账） | 0 | 甲价 10 时锁定 |
+| R2 | `parcel-app-s7-r2-blue`（O7-2） | 10 | 3（OL-000001=1 来自 P2 短款；OL-000003=2 来自 P1 对 R2 的零到账份额） | 7（P2 部分到账） | 0 | RF-S7-1 的指定原包裹 |
+| R3 | `parcel-app-s7-r3-blue`（O7-3，甲已改价 8） | 8 | 6（OL-000004，恢复对账后新收入） | 0 | 2 | 改价后新锁价；继续清欠款 |
+
+剧情节拍（与题面要求一一对应，全部有 `S7-*` 断言）：
+
+1. O7-1/O7-2 双片真实寄出并 COMPLETED，两次 `settle ingest` 确认
+   R1=10、R2=10（丁 W1/W2 各 1），重复入账幂等跳过；
+2. 银行注资 9；`PAY-S7-1`（甲，cap=12）→ 安排 **12**，原分配
+   `R1=10 + R2=2` 并预留；`PAY-S7-2`（甲，cap=10）→ 最早剩余只有
+   R2 的 8，安排 **8**，分配 `R2=8`；两笔在途并存，甲 20 元收入
+   全部 `reserved`，可支付余额 0；第三笔 `PAY-S7-EMPTY` 被
+   `NoPayableBalance` 拒绝（无单、无序号、无账目改动）；
+3. 在两笔结果未明期间登记 `RF-S7-1`（原包裹 R2，金额 10=该包裹收入
+   上限）：自由池为空 → 全额结转 `outstanding=10`，已固定付款分配
+   不变；随后验证金额非正、R1 登 11 超上限、未知包裹、同号异额冲突、
+   同号同内容幂等、付款号冲突/幂等；
+4. 阻断发往结算的链路后下发 P1：银行余额 9 → 出款 **9/12**（部分），
+   `bank_pay_reply` 被总线阻断（`messages.jsonl` 有 blocked 审计，
+   **回执丢失**）；结算侧 P1 仍 `in_flight`；随后 `crash_restart_bank`
+   重开同一 `bank.db`，P1 结果 9 仍在，重送 `bank.pay(P1,...)` 返回
+   duplicate 且余额不二次扣；
+5. 再注资 7 下发 P2：银行出款 **7/8**，回执正常到达 → 按原序 R2
+   到账 7，释放 1 元短款并立即 FIFO 抵扣 RF（RF 已收回 1、欠 9）；
+6. `crash_restart_settlement` 用同一快照重建台账（P1 原安排与 1 条
+   抵扣链接不丢）；恢复链路后 `reconcile_via_bus` 发 `bank_query`，
+   补应用丢失的 P1 结果：按原分配序 `R1→9、R2→0`；释放的
+   `R1 短款 1` 与 `R2 份额 2` 依次抵扣 RF（累计收回 4、尚欠 6）；
+   重放 `bank_query_reply` 与重复 `apply_bank_result` 均幂等
+   （链接仍 3 条、到账不重复）；
+7. 甲蓝 10→8（晚于 R1/R2 锁定）后 O7-3 以新价锁 R3=8 寄出，
+   `ingest` 新收入即按 FIFO 抵扣 RF 剩余 **6** → RF 全额收回，
+   R3 余 2 可用；随后甲再改 99，三笔历史收入仍 10/10/8；
+8. O7-4 复用召回：`jia-blue-4` 绑定问题批 `jia::G-S7-RECALL`，
+   召回生效同步后蓝片确认被闸门 `recall_blocked`、订单
+   `RECALL_INTERCEPTED`（9 元锁价不变）→ 蓝片无收入；同单丁白
+   W4 已确认寄出 → 丁工坊计收入 1 元（题面首段规则的跨服务证据）；
+9. 丁工坊 W1..W4 各 1 元；银行再注资 10，`PAY-DING-1`（丁，cap=3）
+   按最早收入分配 W1/W2/W3 各 1，银行全额出款 3 并到账，W4 留可用；
+   丁视图不含甲的退款/付款（工坊隔离）；
+10. 银行总账守恒：注资 9+7+10=26，出款 9+7+3=19，余额 7；三个付款
+    编号各一条最终记账。
+
+剧本7 共 24 条 `S7-*` 断言，`verify_directory` 对其产物复算 43 条
+不变量（含新增 V17–V20），`tests/test_settlement.py` 另含 12 个
+测试方法（领域规则、交错链路、重启持久化、CLI、银行 stdio 子进程）。
+运行 `./run_settlement_demo.sh` 或 `python3 demo.py settlement-demo`
+可复现并在结尾打印完整中文核对单。

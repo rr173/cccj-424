@@ -14,8 +14,10 @@ from .bus import Bus
 from .coordinator import CoordinatorActor
 from .customer import RecordingCustomer
 from .mailing import MailingActor
+from .bank import BankActor
 from .model import TERMINAL_STATUSES, OrderStatus
 from .recall import RecallActor, batch_key, parse_batch_key
+from .settlement import SettlementActor
 from .store import Clock, JsonlLog, ensure_dir
 from .workshop import WorkshopActor
 
@@ -65,6 +67,14 @@ class World:
         # 釉料批次召回服务：独立持久台账（recall/），通过总线向寄出端同步范围
         self.recall = RecallActor(self.bus, self.root / "recall", self.clock)
         self.bus.register(self.recall)
+
+        # 工坊货款结算服务（settlement/ 原子快照+审计）与独立持久银行接收端
+        # （bank/bank.db SQLite）；二者各自独立目录、可分别重启对账。
+        self.bank = BankActor(self.bus, self.root / "bank", self.clock)
+        self.bus.register(self.bank)
+        self.settlement = SettlementActor(self.bus, self.root / "settlement",
+                                           self.clock)
+        self.bus.register(self.settlement)
 
         self.cast = cast or DEFAULT_CAST
         self.quote_ttl = quote_ttl
@@ -223,6 +233,61 @@ class World:
         self.bus.pump_due()
         self.log(f"召回服务已用同一状态目录重启；重新同步生效召回范围：{ids}")
         return {"resynced": ids}
+
+    # ---------- 工坊货款结算 / 独立银行 ----------
+    def ingest_settlement(self) -> Dict[str, Any]:
+        """从独立寄出端 mail.db 把全部已确认寄出包裹确认为结算收入（幂等）。"""
+        summary = self.settlement.service.ingest_mailing(
+            self.mailing.service.all_parcels())
+        self.log(f"结算收入入账：新增 {summary['new_revenue_count']} 笔 "
+                 f"{summary['new_revenue_amount']} 元，跳过已入账 "
+                 f"{summary['skipped_existing']} 笔")
+        return summary
+
+    def settle_refund(self, refund_id: str, parcel_id: str,
+                       amount: int) -> Dict[str, Any]:
+        return self.settlement.service.register_refund(refund_id, parcel_id, amount)
+
+    def settle_payment(self, payment_id: str, ws_id: str, cap: int) -> Dict[str, Any]:
+        return self.settlement.service.schedule_payment(payment_id, ws_id, cap)
+
+    def dispatch_payment_to_bank(self, payment_id: str) -> Dict[str, Any]:
+        """经总线把已固定的付款安排下发给独立银行（回执可能被链路阻断/丢失）。"""
+        env = self.settlement.dispatch_to_bank(payment_id)
+        self.bus.pump_due()
+        return env
+
+    def reconcile_settlement_via_bus(self) -> List[str]:
+        """通信恢复后经总线向银行查询全部在途付款并落账。"""
+        ids = self.settlement.reconcile_via_bus()
+        self.bus.pump_due()
+        return ids
+
+    def reconcile_settlement_from_bank_db(self) -> List[str]:
+        """直读 bank.db 对账（与 CLI settle reconcile 同路径）。"""
+        return self.settlement.service.reconcile_from_bank(self.bank.service)
+
+    def fund_bank(self, amount: int, note: str = "operator_topup") -> Dict[str, Any]:
+        return self.bank.service.fund(amount, note)
+
+    def crash_restart_bank(self) -> None:
+        """银行接收端进程重启：同一 bank.db 重开，账户与付款结果持久保留。"""
+        self.bank.service.close()
+        self.bus.unregister("bank")
+        b = BankActor(self.bus, self.root / "bank", self.clock)
+        self.bus.register(b)
+        self.bank = b
+        self.bus.pump_due()
+        self.log("银行接收端进程重启：同一 bank.db 重新打开，付款编号与最终出款保留")
+
+    def crash_restart_settlement(self) -> None:
+        """结算服务进程重启：同一 settlement/ 快照重建台账（在途安排不丢）。"""
+        self.bus.unregister("settlement")
+        s = SettlementActor(self.bus, self.root / "settlement", self.clock)
+        self.bus.register(s)
+        self.settlement = s
+        self.bus.pump_due()
+        self.log("货款结算服务已用同一状态目录重启：收入/退款/付款安排与抵扣台账重建")
 
     # ---------- 邮政确认辅助 ----------
     def wait_parcels_received(self, oid: str, expect: int = 2) -> None:

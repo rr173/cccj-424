@@ -154,7 +154,7 @@ class TestAllScenarios(unittest.TestCase):
         self.assertEqual(set(SCENARIO_NAMES), {
             "overlap_quote4_literal", "headline_quote4", "reversal_trap",
             "tie_lexicographic", "crash_after_promise", "partition_recovery",
-            "glaze_recall"})
+            "glaze_recall", "workshop_settlement"})
 
 
 if __name__ == "__main__":
