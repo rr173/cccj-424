@@ -1,0 +1,90 @@
+{
+  "ws_id": "yi",
+  "name": "乙",
+  "price_seq": 0,
+  "quote_seq": 1,
+  "hold_seq": 1,
+  "color_cards": {
+    "white": {
+      "price": 2,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "yi-white-1",
+          "color": "white",
+          "status": "dispatched",
+          "hold_id": "hold-yi-1"
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-yi-1": {
+      "hold_id": "hold-yi-1",
+      "idem_key": "app-literal-4-r1:white",
+      "order_id": "app-literal-4",
+      "round_id": "app-literal-4-r1",
+      "round_no": 1,
+      "commit_id": "app-literal-4-r1",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "piece_id": "yi-white-1",
+      "quote_id": "q-yi-white-1",
+      "price_locked": 2,
+      "status": "consumed",
+      "created_tick": 2,
+      "expires_tick": 82,
+      "released_tick": null,
+      "consumed_tick": 6,
+      "parcel": {
+        "parcel_id": "parcel-app-literal-4-white",
+        "order_id": "app-literal-4",
+        "color": "white",
+        "ws_addr": "ws_yi",
+        "ws_id": "yi",
+        "ws_name": "乙",
+        "piece_id": "yi-white-1",
+        "hold_id": "hold-yi-1",
+        "price_locked": 2,
+        "created_tick": 6
+      }
+    }
+  },
+  "idem_index": {
+    "app-literal-4-r1:white": "hold-yi-1"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-yi-white-1",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-literal-4-r1",
+      "order_id": "app-literal-4",
+      "tick": 2
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "white",
+      "old": null,
+      "new": 8,
+      "source": "setup"
+    },
+    {
+      "tick": 2,
+      "color": "white",
+      "old": 8,
+      "new": 2,
+      "source": "script_price_change"
+    }
+  ]
+}

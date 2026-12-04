@@ -1,0 +1,188 @@
+==============================================================================
+社区陶艺工坊 · 双色订样协调模拟（故障 / 价格逆转 / 重放 / 恢复）
+运行目录：runs/demo-20261204-091526
+==============================================================================
+[t=  0] 题例直证：演员表仅 甲(蓝) 与 乙(白)；初始 甲蓝=2、乙白=8
+[t=  2] t=2 乙白 8→2；此时甲蓝仍为 2，真实共同低价窗口开启
+[t=  6] t=6 甲蓝 2→8（晚于锁定）；已承诺的 2 元锁定价不因涨价改写
+[t=  6] 邮政模拟确认实际寄出：parcel-app-literal-4-blue（蓝）
+[t=  6] 邮政模拟确认实际寄出：parcel-app-literal-4-white（白）
+[t=  0] 演员表：甲=蓝 2 元(1片)；丁=白 2 元(1片)；乙=白 8 元；丙=蓝 3 元但起订 2 片(门槛排除)
+[t=  5] 价格逆转已发生：甲蓝 2→8；乙白 8→2（均晚于报价 4 的共同锁定时刻）
+[t=  5] 邮政模拟确认实际寄出：parcel-app-quote4-blue（蓝）
+[t=  5] 邮政模拟确认实际寄出：parcel-app-quote4-white（白）
+[t=  0] 目标：复现“甲蓝旧价2 + 乙白新价2 = 报价4”的跨期拼接陷阱，证明系统只承认同一轮真实共同区间
+[t=  0] 本地顾客当场买走丁的白片 ding-white-1（最后一片被占）
+[t=  3] 价格逆转：甲蓝 2→8；乙白 8→2（两个 2 元低价分属互不重叠的时间窗）
+[t=  3] 注入旧回复重放：quote_reply 原信封 msg-000001 → coord （重放副本 msg-000007）
+[t=  3] 重放旧回复 msg-000001（含已失效报价 q-jia-blue-1，甲蓝=2）
+[t=  3] 协调服务进程崩溃（注销 actor，清除 3 条在途入站消息）
+[t=  3] 协调服务已用同一状态目录重启并恢复：{'resumed_promised': [], 'aborted_no_promise': ['app-trap-1']}
+[t=  3] 邮政模拟确认实际寄出：parcel-app-real-ok-blue（蓝）
+[t=  3] 邮政模拟确认实际寄出：parcel-app-real-ok-white（白）
+[t=  0] 构造同价：蓝 甲=1 / 丙=9；白 乙=5 / 丁=5 → (甲,乙) 与 (甲,丁) 总价均为 6
+[t=  0] 邮政模拟确认实际寄出：parcel-app-tie-blue（蓝）
+[t=  0] 邮政模拟确认实际寄出：parcel-app-tie-white（白）
+[t=  0] 报价 4（甲蓝2+丁白2）承诺并开始交付后，崩溃协调器并重启寄出接收端
+[t=  4] 承诺后甲蓝涨价至 8（义务价格不变）；随后重启寄出服务
+[t=  4] 寄出接收端进程重启：同一 mail.db 重新打开，历史包裹持久保留
+[t=  4] 协调服务进程崩溃（注销 actor，清除 3 条在途入站消息）
+[t=  4] 协调服务已用同一状态目录重启并恢复：{'resumed_promised': ['app-retain'], 'aborted_no_promise': []}
+[t=  4] 邮政模拟确认实际寄出：parcel-app-retain-blue（蓝）
+[t=  4] 邮政模拟确认实际寄出：parcel-app-retain-white（白）
+[t=  0] 工坊链路全部 中断(down)
+[t= 25] 工坊链路全部 恢复(up)
+[t= 25] 通信恢复：协调器立即发起新一轮询价
+[t= 25] 邮政模拟确认实际寄出：parcel-app-partition-blue（蓝）
+[t= 25] 邮政模拟确认实际寄出：parcel-app-partition-white（白）
+
+──────────────────────────────────────────────────────────────────────────────
+■ overlap_quote4_literal — 剧本0 · 题例直证：甲蓝2→8、乙白8→2 错开逆转，报价4（甲蓝2+乙白2）落在真实共同区间并留下双片
+  产物目录：runs/demo-20261204-091526/overlap_quote4_literal
+  [32m[PASS][0m S0-01-literal-pair-quote-4  重叠窗口内锁定题例组合：甲蓝 2 + 乙白 2 = 4 元
+  [32m[PASS][0m S0-02-lock-inside-real-common-interval  锁定 tick=2，双保留共同区间 [2,82]；且锁定时刻两家现价分别为 甲蓝=2、乙白=2
+  [32m[PASS][0m S0-03-reversal-trajectory-as-specified  价格轨迹与题例一致：乙白 8→2(t=2) 先于 甲蓝 2→8(t=6)，两低价窗 [2,6) 真实重叠
+  [32m[PASS][0m S0-04-both-pieces-reserved-shipped-completed  双片均成功留下并确认实际寄出；终态 COMPLETED；邮寄锁价 {'blue': 2, 'white': 2}；完成总价 4
+  [32m[PASS][0m S0-05-customer-only-sees-pending-then-both-commit  客户通知序列=['application_received', 'promised_both', 'completed']
+  [32m[PASS][0m V01-terminal-conclusion:app-literal-4  status=COMPLETED conclusion=有
+  [32m[PASS][0m V02-no-single-color-commit  双色整体承诺通知 1 条；违规 0 条 []
+  [32m[PASS][0m V15-customer-terminal-notice:app-literal-4  status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']
+  [32m[PASS][0m V03-both-parcels-sent:app-literal-4  mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}
+  [32m[PASS][0m V04-locked-total-and-prices:app-literal-4  承诺总价 4，明细核对 通过
+  [32m[PASS][0m V05-same-round-quotes:app-literal-4:lock-app-literal-4-r1  锁定轮次 app-literal-4-r1；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-literal-4  共同区间 [2,82]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-literal-4  甲/blue 锁 2 （锁时有效价 2，现价 8）；乙/white 锁 2 （锁时有效价 2，现价 2）
+  [32m[PASS][0m V08-selection-optimal:app-literal-4:app-literal-4-r1  重算最优 total=4 key=('甲', '乙')；锁定组合 total=4 sig=[('blue', 'jia', 2), ('white', 'yi', 2)]
+  [32m[PASS][0m V09-replay-old-reply-rejected  本剧本未注入重放（跳过）
+  [32m[PASS][0m V11-workshops-always-quote-when-reachable  已投递报价请求 2 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []
+  [32m[PASS][0m V12-mailing-sqlite-persistent  mail.db 包裹 2，已寄出 2，完成单需确认色片 2
+  [32m[PASS][0m V13-message-audit-no-handler-errors  审计消息 63 条（send 32）；处理器错误 0
+  小结：18/18 条校验通过
+
+──────────────────────────────────────────────────────────────────────────────
+■ headline_quote4 — 剧本1 · 真实共同区间的报价 4（多工坊最优组合 + 逆转留存）
+  产物目录：runs/demo-20261204-091526/headline_quote4
+  [32m[PASS][0m S1-01-combo-real-total-4  锁定组合：[('甲', '蓝', 2), ('丁', '白', 2)]，总价 4 元
+  [32m[PASS][0m S1-02-common-interval-overlap  两份保留的共同有效区间 tick [0, 80]，锁定时刻 0 落在其中
+  [32m[PASS][0m S1-03-completed-both-actually-sent  终态 COMPLETED；邮寄状态 ['sent', 'sent']
+  [32m[PASS][0m S1-04-committed-price-unchanged-after-reversal  甲现价已涨至 8，但承诺/保留/邮寄记录中的蓝片仍为锁定 2 元，完成总价仍为 4
+  [32m[PASS][0m S1-05-customer-view-discipline  客户收到的通知序列=['application_received', 'promised_both', 'completed']（未决阶段无任何单色承诺）
+  [32m[PASS][0m V01-terminal-conclusion:app-quote4  status=COMPLETED conclusion=有
+  [32m[PASS][0m V02-no-single-color-commit  双色整体承诺通知 1 条；违规 0 条 []
+  [32m[PASS][0m V15-customer-terminal-notice:app-quote4  status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']
+  [32m[PASS][0m V03-both-parcels-sent:app-quote4  mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}
+  [32m[PASS][0m V04-locked-total-and-prices:app-quote4  承诺总价 4，明细核对 通过
+  [32m[PASS][0m V05-same-round-quotes:app-quote4:lock-app-quote4-r1  锁定轮次 app-quote4-r1；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-quote4  共同区间 [0,80]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-quote4  甲/blue 锁 2 （锁时有效价 2，现价 8）；丁/white 锁 2 （锁时有效价 2，现价 2）
+  [32m[PASS][0m V08-selection-optimal:app-quote4:app-quote4-r1  重算最优 total=4 key=('甲', '丁')；锁定组合 total=4 sig=[('blue', 'jia', 2), ('white', 'ding', 2)]
+  [32m[PASS][0m V09-replay-old-reply-rejected  本剧本未注入重放（跳过）
+  [32m[PASS][0m V11-workshops-always-quote-when-reachable  已投递报价请求 4 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []
+  [32m[PASS][0m V12-mailing-sqlite-persistent  mail.db 包裹 2，已寄出 2，完成单需确认色片 2
+  [32m[PASS][0m V13-message-audit-no-handler-errors  审计消息 77 条（send 39）；处理器错误 0
+  小结：18/18 条校验通过
+
+──────────────────────────────────────────────────────────────────────────────
+■ reversal_trap — 剧本2 · 价格逆转陷阱 / 旧回复重放 / 承诺前崩溃恢复
+  产物目录：runs/demo-20261204-091526/reversal_trap
+  [32m[PASS][0m S2-01-round1-would-be-genuine-4  第一轮同轮报价选出的真实组合 [('jia', 'blue', 2), ('ding', 'white', 2)]（甲蓝2+丁白2=4，共同区间存在）
+  [32m[PASS][0m S2-02-local-sale-forces-round-retry  丁白片 reserve 返回 sold_out，第一轮已保留的甲片被释放并开启新一轮
+  [32m[PASS][0m S2-03-round2-uses-current-simultaneous-prices  第二轮真实同轮组合：[('甲', '蓝', 8), ('乙', '白', 2)] 总价 10（= 甲8+乙2，而非跨期拼接的假 4）
+  [32m[PASS][0m S2-04-old-reply-replay-rejected  协调器拒绝旧轮次重放 1 次：['回复轮次 app-trap-1-r1 与当前轮次 app-trap-1-r2 （状态 QUOTING）不符；旧报价不得恢复已撤报价']
+  [32m[PASS][0m S2-05-recovery-aborts-before-external-promise  重启恢复摘要 {'resumed_promised': [], 'aborted_no_promise': ['app-trap-1']}
+  [32m[PASS][0m S2-06-both-pieces-released-after-recovery  终态 ABORTED_NO_PROMISE；释放 ['甲:hold-jia-2=released', '乙:hold-yi-1=released']；结论：申请 app-trap-1 在故障恢复前尚未对外作出双色承诺；按规程两色保留全部撤销（2 片），本申请明确结论：未成交、…
+  [32m[PASS][0m S2-07-customer-got-explicit-abort-conclusion  客户最后通知 kind=conclusion_aborted_recovery
+  [32m[PASS][0m S2-08-stale-quote-never-locked  被重放的旧报价 q-jia-blue-1 未出现在锁定明细 {'q-jia-blue-2', 'q-yi-white-2'}
+  [32m[PASS][0m S2-09-fresh-application-succeeds-on-real-window  恢复后新申请 app-real-ok 完成：组合总价 10，共同区间 {'start': 3, 'end': 83, 'non_empty': True}
+  [32m[PASS][0m V01-terminal-conclusion:app-trap-1  status=ABORTED_NO_PROMISE conclusion=有
+  [32m[PASS][0m V01-terminal-conclusion:app-real-ok  status=COMPLETED conclusion=有
+  [32m[PASS][0m V02-no-single-color-commit  双色整体承诺通知 1 条；违规 0 条 []
+  [32m[PASS][0m V15-customer-terminal-notice:app-trap-1  status=ABORTED_NO_PROMISE 期望通知 conclusion_aborted_recovery，实际 kinds=['application_received', 'conclusion_aborted_recovery']
+  [32m[PASS][0m V15-customer-terminal-notice:app-real-ok  status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']
+  [32m[PASS][0m V03-both-parcels-sent:app-real-ok  mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}
+  [32m[PASS][0m V04-locked-total-and-prices:app-real-ok  承诺总价 10，明细核对 通过
+  [32m[PASS][0m V05-same-round-quotes:app-trap-1:lock-app-trap-1-r2  锁定轮次 app-trap-1-r2；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-trap-1  共同区间 [3,83]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-trap-1  甲/blue 锁 8 （锁时有效价 8，现价 8）；乙/white 锁 2 （锁时有效价 2，现价 2）
+  [32m[PASS][0m V08-selection-optimal:app-trap-1:app-trap-1-r2  重算最优 total=10 key=('甲', '乙')；锁定组合 total=10 sig=[('blue', 'jia', 8), ('white', 'yi', 2)]
+  [32m[PASS][0m V05-same-round-quotes:app-real-ok:lock-app-real-ok-r1  锁定轮次 app-real-ok-r1；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-real-ok  共同区间 [3,83]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-real-ok  甲/blue 锁 8 （锁时有效价 8，现价 8）；乙/white 锁 2 （锁时有效价 2，现价 2）
+  [32m[PASS][0m V08-selection-optimal:app-real-ok:app-real-ok-r1  重算最优 total=10 key=('甲', '乙')；锁定组合 total=10 sig=[('blue', 'jia', 8), ('white', 'yi', 2)]
+  [32m[PASS][0m V09-replay-old-reply-rejected  注入重放 1 次；协调器记录 replay 拒绝 1 条
+  [32m[PASS][0m V10-abort-releases-both:app-trap-1  恢复时无 promise；释放记录 ['hold-jia-2=released', 'hold-yi-1=released']
+  [32m[PASS][0m V11-workshops-always-quote-when-reachable  已投递报价请求 12 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []
+  [32m[PASS][0m V12-mailing-sqlite-persistent  mail.db 包裹 2，已寄出 2，完成单需确认色片 2
+  [32m[PASS][0m V13-message-audit-no-handler-errors  审计消息 131 条（send 66）；处理器错误 0
+  小结：29/29 条校验通过
+
+──────────────────────────────────────────────────────────────────────────────
+■ tie_lexicographic — 剧本3 · 同总价按工坊字典序
+  产物目录：runs/demo-20261204-091526/tie_lexicographic
+  [32m[PASS][0m S3-01-tie-break-lexicographic  同价 6 元组合并列时按工坊字典序选中：[('jia', '甲', 'blue', 1), ('ding', '丁', 'white', 5)]；lex_key=['甲', '丁'] （'丁' U+4E01 < '乙' U+4E59）
+  [32m[PASS][0m S3-02-selection-recorded  combo_selected 事件 lex_key=['甲', '丁']
+  [32m[PASS][0m S3-03-tie-order-completes  终态 COMPLETED
+  [32m[PASS][0m V01-terminal-conclusion:app-tie  status=COMPLETED conclusion=有
+  [32m[PASS][0m V02-no-single-color-commit  双色整体承诺通知 1 条；违规 0 条 []
+  [32m[PASS][0m V15-customer-terminal-notice:app-tie  status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']
+  [32m[PASS][0m V03-both-parcels-sent:app-tie  mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}
+  [32m[PASS][0m V04-locked-total-and-prices:app-tie  承诺总价 6，明细核对 通过
+  [32m[PASS][0m V05-same-round-quotes:app-tie:lock-app-tie-r1  锁定轮次 app-tie-r1；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-tie  共同区间 [0,80]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-tie  甲/blue 锁 1 （锁时有效价 1，现价 1）；丁/white 锁 5 （锁时有效价 5，现价 5）
+  [32m[PASS][0m V08-selection-optimal:app-tie:app-tie-r1  重算最优 total=6 key=('甲', '丁')；锁定组合 total=6 sig=[('blue', 'jia', 1), ('white', 'ding', 5)]
+  [32m[PASS][0m V09-replay-old-reply-rejected  本剧本未注入重放（跳过）
+  [32m[PASS][0m V11-workshops-always-quote-when-reachable  已投递报价请求 4 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []
+  [32m[PASS][0m V12-mailing-sqlite-persistent  mail.db 包裹 2，已寄出 2，完成单需确认色片 2
+  [32m[PASS][0m V13-message-audit-no-handler-errors  审计消息 59 条（send 31）；处理器错误 0
+  小结：16/16 条校验通过
+
+──────────────────────────────────────────────────────────────────────────────
+■ crash_after_promise — 剧本4 · 承诺后崩溃恢复 + 寄出端持久重启
+  产物目录：runs/demo-20261204-091526/crash_after_promise
+  [32m[PASS][0m S4-01-both-parcels-at-mailing  寄出端已登记 2 个包裹
+  [32m[PASS][0m S4-02-coordinator-recovers-promised-order  恢复摘要 {'resumed_promised': ['app-retain'], 'aborted_no_promise': []}：已对外承诺的申请继续履约而非撤销
+  [32m[PASS][0m S4-03-completed-after-both-restarts  协调器重启 + 寄出端 SQLite 重启后终态 COMPLETED；mail.db 包裹状态 ['sent', 'sent']
+  [32m[PASS][0m S4-04-obligation-price-retained  恢复后完成价仍为锁定 4；SQLite 中两份包裹 locked_price 均为 2，协调事件含 recovery_resume_promised
+  [32m[PASS][0m V01-terminal-conclusion:app-retain  status=COMPLETED conclusion=有
+  [32m[PASS][0m V02-no-single-color-commit  双色整体承诺通知 1 条；违规 0 条 []
+  [32m[PASS][0m V15-customer-terminal-notice:app-retain  status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'recovery_notice', 'completed']
+  [32m[PASS][0m V03-both-parcels-sent:app-retain  mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}
+  [32m[PASS][0m V04-locked-total-and-prices:app-retain  承诺总价 4，明细核对 通过
+  [32m[PASS][0m V05-same-round-quotes:app-retain:lock-app-retain-r1  锁定轮次 app-retain-r1；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-retain  共同区间 [0,80]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-retain  甲/blue 锁 2 （锁时有效价 2，现价 8）；丁/white 锁 2 （锁时有效价 2，现价 2）
+  [32m[PASS][0m V08-selection-optimal:app-retain:app-retain-r1  重算最优 total=4 key=('甲', '丁')；锁定组合 total=4 sig=[('blue', 'jia', 2), ('white', 'ding', 2)]
+  [32m[PASS][0m V09-replay-old-reply-rejected  本剧本未注入重放（跳过）
+  [32m[PASS][0m V11-workshops-always-quote-when-reachable  已投递报价请求 4 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []
+  [32m[PASS][0m V12-mailing-sqlite-persistent  mail.db 包裹 2，已寄出 2，完成单需确认色片 2
+  [32m[PASS][0m V13-message-audit-no-handler-errors  审计消息 77 条（send 39）；处理器错误 0
+  小结：17/17 条校验通过
+
+──────────────────────────────────────────────────────────────────────────────
+■ partition_recovery — 剧本5 · 通信中断与恢复 + 幂等重提
+  产物目录：runs/demo-20261204-091526/partition_recovery
+  [32m[PASS][0m S5-01-quote-traffic-blocked-during-outage  中断期间总线记录阻断事件 12 条（报价请求无法到达工坊）
+  [32m[PASS][0m S5-02-succeeds-after-communication-recovery  通信恢复后申请完成，组合总价 4
+  [32m[PASS][0m S5-03-idempotent-resubmit  重复提交命中同一申请 app-partition，当前申请总数 1
+  [32m[PASS][0m V01-terminal-conclusion:app-partition  status=COMPLETED conclusion=有
+  [32m[PASS][0m V02-no-single-color-commit  双色整体承诺通知 1 条；违规 0 条 []
+  [32m[PASS][0m V15-customer-terminal-notice:app-partition  status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']
+  [32m[PASS][0m V03-both-parcels-sent:app-partition  mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}
+  [32m[PASS][0m V04-locked-total-and-prices:app-partition  承诺总价 4，明细核对 通过
+  [32m[PASS][0m V05-same-round-quotes:app-partition:lock-app-partition-r4  锁定轮次 app-partition-r4；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-partition  共同区间 [25,105]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-partition  甲/blue 锁 2 （锁时有效价 2，现价 2）；丁/white 锁 2 （锁时有效价 2，现价 2）
+  [32m[PASS][0m V08-selection-optimal:app-partition:app-partition-r4  重算最优 total=4 key=('甲', '丁')；锁定组合 total=4 sig=[('blue', 'jia', 2), ('white', 'ding', 2)]
+  [32m[PASS][0m V09-replay-old-reply-rejected  本剧本未注入重放（跳过）
+  [32m[PASS][0m V11-workshops-always-quote-when-reachable  已投递报价请求 4 条，全部收到回复；链路阻断丢弃报价请求 12 条（恢复后重发）；未回复 []
+  [32m[PASS][0m V12-mailing-sqlite-persistent  mail.db 包裹 2，已寄出 2，完成单需确认色片 2
+  [32m[PASS][0m V13-message-audit-no-handler-errors  审计消息 91 条（send 43）；处理器错误 0
+  小结：16/16 条校验通过
+
+==============================================================================
+ 题例报价4直证: ✓ 重叠窗口内锁定题例组合：甲蓝 2 + 乙白 2 = 4 元
+ 多工坊真实区间报价4: ✓ 锁定组合：[('甲', '蓝', 2), ('丁', '白', 2)]，总价 4 元
+总体结论：[32m全部剧本与不变量校验通过[0m
+结构化报告：runs/demo-20261204-091526/summary.json 及各剧本 report.json
+==============================================================================

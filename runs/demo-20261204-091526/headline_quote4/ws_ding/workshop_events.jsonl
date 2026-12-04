@@ -1,0 +1,3 @@
+{"kind": "quote_issued", "order_id": "app-quote4", "quotes": [{"available": 1, "color": "white", "price": 2, "quote_id": "q-ding-white-1"}], "round_id": "app-quote4-r1", "tick": 0, "ws": "ding"}
+{"color": "white", "commit_id": "app-quote4-r1", "created_tick": 0, "expires_tick": 80, "hold_id": "hold-ding-1", "kind": "reserve_committed", "order_id": "app-quote4", "piece_id": "ding-white-1", "price_locked": 2, "replay": false, "ws": "ding"}
+{"color": "white", "hold_id": "hold-ding-1", "kind": "piece_handed_to_mailing", "order_id": "app-quote4", "parcel_id": "parcel-app-quote4-white", "price_locked": 2, "tick": 0, "ws": "ding"}

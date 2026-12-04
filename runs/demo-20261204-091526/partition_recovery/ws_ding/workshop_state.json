@@ -1,0 +1,83 @@
+{
+  "ws_id": "ding",
+  "name": "丁",
+  "price_seq": 0,
+  "quote_seq": 1,
+  "hold_seq": 1,
+  "color_cards": {
+    "white": {
+      "price": 2,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "ding-white-1",
+          "color": "white",
+          "status": "dispatched",
+          "hold_id": "hold-ding-1"
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-ding-1": {
+      "hold_id": "hold-ding-1",
+      "idem_key": "app-partition-r4:white",
+      "order_id": "app-partition",
+      "round_id": "app-partition-r4",
+      "round_no": 4,
+      "commit_id": "app-partition-r4",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "piece_id": "ding-white-1",
+      "quote_id": "q-ding-white-1",
+      "price_locked": 2,
+      "status": "consumed",
+      "created_tick": 25,
+      "expires_tick": 105,
+      "released_tick": null,
+      "consumed_tick": 25,
+      "parcel": {
+        "parcel_id": "parcel-app-partition-white",
+        "order_id": "app-partition",
+        "color": "white",
+        "ws_addr": "ws_ding",
+        "ws_id": "ding",
+        "ws_name": "丁",
+        "piece_id": "ding-white-1",
+        "hold_id": "hold-ding-1",
+        "price_locked": 2,
+        "created_tick": 25
+      }
+    }
+  },
+  "idem_index": {
+    "app-partition-r4:white": "hold-ding-1"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-ding-white-1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-partition-r4",
+      "order_id": "app-partition",
+      "tick": 25
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "white",
+      "old": null,
+      "new": 2,
+      "source": "setup"
+    }
+  ]
+}

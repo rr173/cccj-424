@@ -1,0 +1,10 @@
+{"kind": "quote_issued", "order_id": "app-trap-1", "quotes": [{"available": 1, "color": "blue", "price": 2, "quote_id": "q-jia-blue-1"}], "round_id": "app-trap-1-r1", "tick": 0, "ws": "jia"}
+{"color": "blue", "commit_id": "app-trap-1-r1", "created_tick": 0, "expires_tick": 80, "hold_id": "hold-jia-1", "kind": "reserve_committed", "order_id": "app-trap-1", "piece_id": "jia-blue-1", "price_locked": 2, "replay": false, "ws": "jia"}
+{"color": "blue", "kind": "price_changed", "new": 8, "note": "已存在保留的锁定价格不受影响", "old": 2, "tick": 3, "ws": "jia"}
+{"color": "blue", "hold_id": "hold-jia-1", "kind": "hold_released", "order_id": "app-trap-1", "reason": "reserve_sold_out", "tick": 3, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-trap-1", "quotes": [{"available": 1, "color": "blue", "price": 8, "quote_id": "q-jia-blue-2"}], "round_id": "app-trap-1-r2", "tick": 3, "ws": "jia"}
+{"color": "blue", "commit_id": "app-trap-1-r2", "created_tick": 3, "expires_tick": 83, "hold_id": "hold-jia-2", "kind": "reserve_committed", "order_id": "app-trap-1", "piece_id": "jia-blue-1", "price_locked": 8, "replay": false, "ws": "jia"}
+{"color": "blue", "hold_id": "hold-jia-2", "kind": "hold_released", "order_id": "app-trap-1", "reason": "coordinator_recovery_no_promise", "tick": 3, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-real-ok", "quotes": [{"available": 1, "color": "blue", "price": 8, "quote_id": "q-jia-blue-3"}], "round_id": "app-real-ok-r1", "tick": 3, "ws": "jia"}
+{"color": "blue", "commit_id": "app-real-ok-r1", "created_tick": 3, "expires_tick": 83, "hold_id": "hold-jia-3", "kind": "reserve_committed", "order_id": "app-real-ok", "piece_id": "jia-blue-1", "price_locked": 8, "replay": false, "ws": "jia"}
+{"color": "blue", "hold_id": "hold-jia-3", "kind": "piece_handed_to_mailing", "order_id": "app-real-ok", "parcel_id": "parcel-app-real-ok-blue", "price_locked": 8, "tick": 3, "ws": "jia"}

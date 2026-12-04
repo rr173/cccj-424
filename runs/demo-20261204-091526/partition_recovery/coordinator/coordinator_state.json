@@ -1,0 +1,549 @@
+{
+  "app_seq": 1,
+  "orders": {
+    "app-partition": {
+      "order_id": "app-partition",
+      "customer_id": "customer-part",
+      "idem_key": "idem-s5",
+      "colors": [
+        "blue",
+        "white"
+      ],
+      "status": "COMPLETED",
+      "created_tick": 0,
+      "round_no": 4,
+      "round_id": "app-partition-r4",
+      "round_quotes": [
+        {
+          "quote_id": "q-jia-blue-1",
+          "ws_addr": "ws_jia",
+          "ws_id": "jia",
+          "name": "甲",
+          "color": "blue",
+          "price": 2,
+          "min_qty": 1,
+          "qty": 1,
+          "available": 1,
+          "round_id": "app-partition-r4",
+          "order_id": "app-partition",
+          "tick": 25
+        },
+        {
+          "quote_id": "q-yi-white-1",
+          "ws_addr": "ws_yi",
+          "ws_id": "yi",
+          "name": "乙",
+          "color": "white",
+          "price": 8,
+          "min_qty": 1,
+          "qty": 1,
+          "available": 1,
+          "round_id": "app-partition-r4",
+          "order_id": "app-partition",
+          "tick": 25
+        },
+        {
+          "quote_id": "q-bing-blue-1",
+          "ws_addr": "ws_bing",
+          "ws_id": "bing",
+          "name": "丙",
+          "color": "blue",
+          "price": 3,
+          "min_qty": 2,
+          "qty": 1,
+          "available": 1,
+          "round_id": "app-partition-r4",
+          "order_id": "app-partition",
+          "tick": 25
+        },
+        {
+          "quote_id": "q-ding-white-1",
+          "ws_addr": "ws_ding",
+          "ws_id": "ding",
+          "name": "丁",
+          "color": "white",
+          "price": 2,
+          "min_qty": 1,
+          "qty": 1,
+          "available": 1,
+          "round_id": "app-partition-r4",
+          "order_id": "app-partition",
+          "tick": 25
+        }
+      ],
+      "round_replied": [
+        "ws_jia",
+        "ws_yi",
+        "ws_bing",
+        "ws_ding"
+      ],
+      "round_quote_req_ids": [
+        "qreq-app-partition-r4-jia",
+        "qreq-app-partition-r4-yi",
+        "qreq-app-partition-r4-bing",
+        "qreq-app-partition-r4-ding"
+      ],
+      "round_candidates": [
+        {
+          "total": 4,
+          "lex_key": [
+            "甲",
+            "丁"
+          ],
+          "combo": [
+            [
+              "blue",
+              "jia",
+              "甲",
+              2,
+              "q-jia-blue-1"
+            ],
+            [
+              "white",
+              "ding",
+              "丁",
+              2,
+              "q-ding-white-1"
+            ]
+          ]
+        },
+        {
+          "total": 10,
+          "lex_key": [
+            "甲",
+            "乙"
+          ],
+          "combo": [
+            [
+              "blue",
+              "jia",
+              "甲",
+              2,
+              "q-jia-blue-1"
+            ],
+            [
+              "white",
+              "yi",
+              "乙",
+              8,
+              "q-yi-white-1"
+            ]
+          ]
+        }
+      ],
+      "pending_combo": {
+        "total": 4,
+        "lex_key": [
+          "甲",
+          "丁"
+        ],
+        "lines": [
+          {
+            "color": "blue",
+            "ws_addr": "ws_jia",
+            "ws_id": "jia",
+            "name": "甲",
+            "quote_id": "q-jia-blue-1",
+            "price": 2
+          },
+          {
+            "color": "white",
+            "ws_addr": "ws_ding",
+            "ws_id": "ding",
+            "name": "丁",
+            "quote_id": "q-ding-white-1",
+            "price": 2
+          }
+        ]
+      },
+      "reserve_progress": [
+        {
+          "color": "blue",
+          "ws_addr": "ws_jia",
+          "ws_id": "jia",
+          "name": "甲",
+          "quote_id": "q-jia-blue-1",
+          "price": 2,
+          "state": "held",
+          "corr": "rreq-app-partition-r4-jia-blue",
+          "commit_id": "app-partition-r4",
+          "idem_key": "app-partition-r4:blue",
+          "sent_tick": 25,
+          "hold_id": "hold-jia-1",
+          "piece_id": "jia-blue-1",
+          "created_tick": 25,
+          "expires_tick": 105,
+          "held_tick": 25
+        },
+        {
+          "color": "white",
+          "ws_addr": "ws_ding",
+          "ws_id": "ding",
+          "name": "丁",
+          "quote_id": "q-ding-white-1",
+          "price": 2,
+          "state": "held",
+          "corr": "rreq-app-partition-r4-ding-white",
+          "commit_id": "app-partition-r4",
+          "idem_key": "app-partition-r4:white",
+          "sent_tick": 25,
+          "hold_id": "hold-ding-1",
+          "piece_id": "ding-white-1",
+          "created_tick": 25,
+          "expires_tick": 105,
+          "held_tick": 25
+        }
+      ],
+      "locked_quote": {
+        "lock_id": "lock-app-partition-r4",
+        "order_id": "app-partition",
+        "round_id": "app-partition-r4",
+        "commit_id": "app-partition-r4",
+        "lines": [
+          {
+            "color": "blue",
+            "ws_addr": "ws_jia",
+            "ws_id": "jia",
+            "name": "甲",
+            "quote_id": "q-jia-blue-1",
+            "price": 2,
+            "hold_id": "hold-jia-1",
+            "piece_id": "jia-blue-1",
+            "created_tick": 25,
+            "expires_tick": 105
+          },
+          {
+            "color": "white",
+            "ws_addr": "ws_ding",
+            "ws_id": "ding",
+            "name": "丁",
+            "quote_id": "q-ding-white-1",
+            "price": 2,
+            "hold_id": "hold-ding-1",
+            "piece_id": "ding-white-1",
+            "created_tick": 25,
+            "expires_tick": 105
+          }
+        ],
+        "total": 4,
+        "locked_tick": 25,
+        "common_interval": {
+          "start": 25,
+          "end": 105,
+          "non_empty": true
+        }
+      },
+      "promise": {
+        "promise_id": "promise-app-partition",
+        "promised_tick": 25,
+        "lock_id": "lock-app-partition-r4",
+        "round_id": "app-partition-r4",
+        "commit_id": "app-partition-r4",
+        "total": 4,
+        "lines": [
+          {
+            "color": "blue",
+            "ws_addr": "ws_jia",
+            "ws_id": "jia",
+            "name": "甲",
+            "price": 2,
+            "hold_id": "hold-jia-1",
+            "piece_id": "jia-blue-1"
+          },
+          {
+            "color": "white",
+            "ws_addr": "ws_ding",
+            "ws_id": "ding",
+            "name": "丁",
+            "price": 2,
+            "hold_id": "hold-ding-1",
+            "piece_id": "ding-white-1"
+          }
+        ]
+      },
+      "dispatches": [
+        {
+          "color": "blue",
+          "ws_addr": "ws_jia",
+          "ws_id": "jia",
+          "name": "甲",
+          "hold_id": "hold-jia-1",
+          "price": 2,
+          "parcel_id": "parcel-app-partition-blue",
+          "parcel": {
+            "parcel_id": "parcel-app-partition-blue",
+            "order_id": "app-partition",
+            "color": "blue",
+            "ws_addr": "ws_jia",
+            "ws_id": "jia",
+            "ws_name": "甲",
+            "piece_id": "jia-blue-1",
+            "hold_id": "hold-jia-1",
+            "price_locked": 2,
+            "created_tick": 25
+          },
+          "consume_state": "consumed",
+          "mail_received": true,
+          "mail_status": "sent",
+          "mail_state": "received",
+          "sent_tick": 25
+        },
+        {
+          "color": "white",
+          "ws_addr": "ws_ding",
+          "ws_id": "ding",
+          "name": "丁",
+          "hold_id": "hold-ding-1",
+          "price": 2,
+          "parcel_id": "parcel-app-partition-white",
+          "parcel": {
+            "parcel_id": "parcel-app-partition-white",
+            "order_id": "app-partition",
+            "color": "white",
+            "ws_addr": "ws_ding",
+            "ws_id": "ding",
+            "ws_name": "丁",
+            "piece_id": "ding-white-1",
+            "hold_id": "hold-ding-1",
+            "price_locked": 2,
+            "created_tick": 25
+          },
+          "consume_state": "consumed",
+          "mail_received": true,
+          "mail_status": "sent",
+          "mail_state": "received",
+          "sent_tick": 25
+        }
+      ],
+      "conclusion": {
+        "kind": "completed",
+        "tick": 25,
+        "total": 4,
+        "text": "申请 app-partition 已完成：两种颜色色片均确认实际寄出。组合总价 4 元（锁定价，未受后续改价影响）。",
+        "shipments": {
+          "blue": {
+            "parcel_id": "parcel-app-partition-blue",
+            "ws": "甲",
+            "price": 2,
+            "status": "sent"
+          },
+          "white": {
+            "parcel_id": "parcel-app-partition-white",
+            "ws": "丁",
+            "price": 2,
+            "status": "sent"
+          }
+        }
+      },
+      "rejected_replies": [],
+      "history": [
+        {
+          "tick": 0,
+          "event": "application_received",
+          "customer": "customer-part",
+          "colors": [
+            "blue",
+            "white"
+          ]
+        },
+        {
+          "tick": 0,
+          "event": "round_started",
+          "round_id": "app-partition-r1",
+          "workshops": [
+            "ws_jia",
+            "ws_yi",
+            "ws_bing",
+            "ws_ding"
+          ]
+        },
+        {
+          "tick": 12,
+          "event": "quote_timeout",
+          "replied": 0,
+          "quotes": 0
+        },
+        {
+          "tick": 12,
+          "event": "round_evaluated",
+          "candidates": 0,
+          "best": null
+        },
+        {
+          "tick": 12,
+          "event": "round_aborted",
+          "reason": "no_feasible_combo",
+          "detail": "本轮无同时满足两色、库存与数量门槛的组合；缺色 ['blue', 'white']"
+        },
+        {
+          "tick": 12,
+          "event": "round_started",
+          "round_id": "app-partition-r2",
+          "workshops": [
+            "ws_jia",
+            "ws_yi",
+            "ws_bing",
+            "ws_ding"
+          ]
+        },
+        {
+          "tick": 24,
+          "event": "quote_timeout",
+          "replied": 0,
+          "quotes": 0
+        },
+        {
+          "tick": 24,
+          "event": "round_evaluated",
+          "candidates": 0,
+          "best": null
+        },
+        {
+          "tick": 24,
+          "event": "round_aborted",
+          "reason": "no_feasible_combo",
+          "detail": "本轮无同时满足两色、库存与数量门槛的组合；缺色 ['blue', 'white']"
+        },
+        {
+          "tick": 24,
+          "event": "round_started",
+          "round_id": "app-partition-r3",
+          "workshops": [
+            "ws_jia",
+            "ws_yi",
+            "ws_bing",
+            "ws_ding"
+          ]
+        },
+        {
+          "tick": 25,
+          "event": "round_started",
+          "round_id": "app-partition-r4",
+          "workshops": [
+            "ws_jia",
+            "ws_yi",
+            "ws_bing",
+            "ws_ding"
+          ]
+        },
+        {
+          "tick": 25,
+          "event": "quote_reply_received",
+          "frm": "ws_jia",
+          "n_quotes": 1,
+          "replay": false
+        },
+        {
+          "tick": 25,
+          "event": "quote_reply_received",
+          "frm": "ws_yi",
+          "n_quotes": 1,
+          "replay": false
+        },
+        {
+          "tick": 25,
+          "event": "quote_reply_received",
+          "frm": "ws_bing",
+          "n_quotes": 1,
+          "replay": false
+        },
+        {
+          "tick": 25,
+          "event": "quote_reply_received",
+          "frm": "ws_ding",
+          "n_quotes": 1,
+          "replay": false
+        },
+        {
+          "tick": 25,
+          "event": "round_evaluated",
+          "candidates": 2,
+          "best": 4
+        },
+        {
+          "tick": 25,
+          "event": "combo_selected",
+          "total": 4,
+          "lex_key": [
+            "甲",
+            "丁"
+          ],
+          "combo": [
+            [
+              "blue",
+              "甲",
+              2
+            ],
+            [
+              "white",
+              "丁",
+              2
+            ]
+          ]
+        },
+        {
+          "tick": 25,
+          "event": "reserve_held",
+          "color": "blue",
+          "ws": "甲",
+          "price": 2,
+          "hold_id": "hold-jia-1",
+          "duplicate": false
+        },
+        {
+          "tick": 25,
+          "event": "reserve_held",
+          "color": "white",
+          "ws": "丁",
+          "price": 2,
+          "hold_id": "hold-ding-1",
+          "duplicate": false
+        },
+        {
+          "tick": 25,
+          "event": "quote_locked",
+          "lock_id": "lock-app-partition-r4",
+          "total": 4,
+          "common_interval": [
+            25,
+            105
+          ]
+        },
+        {
+          "tick": 25,
+          "event": "external_promise",
+          "total": 4
+        },
+        {
+          "tick": 25,
+          "event": "piece_consumed",
+          "color": "blue",
+          "ws": "甲",
+          "parcel_id": "parcel-app-partition-blue"
+        },
+        {
+          "tick": 25,
+          "event": "piece_consumed",
+          "color": "white",
+          "ws": "丁",
+          "parcel_id": "parcel-app-partition-white"
+        },
+        {
+          "tick": 25,
+          "event": "mail_received",
+          "color": "blue",
+          "parcel_id": "parcel-app-partition-blue",
+          "duplicate": false
+        },
+        {
+          "tick": 25,
+          "event": "mail_received",
+          "color": "white",
+          "parcel_id": "parcel-app-partition-white",
+          "duplicate": false
+        }
+      ],
+      "round_deadline_tick": 37
+    }
+  }
+}

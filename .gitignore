@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.tmp
+runs/dev*/
+runs/full1/
+runs/full1_console.txt

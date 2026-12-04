@@ -1,0 +1,8 @@
+{"kind": "quote_issued", "order_id": "app-trap-1", "quotes": [{"available": 1, "color": "white", "price": 8, "quote_id": "q-yi-white-1"}], "round_id": "app-trap-1-r1", "tick": 0, "ws": "yi"}
+{"color": "white", "kind": "price_changed", "new": 2, "note": "已存在保留的锁定价格不受影响", "old": 8, "tick": 3, "ws": "yi"}
+{"kind": "quote_issued", "order_id": "app-trap-1", "quotes": [{"available": 1, "color": "white", "price": 2, "quote_id": "q-yi-white-2"}], "round_id": "app-trap-1-r2", "tick": 3, "ws": "yi"}
+{"color": "white", "commit_id": "app-trap-1-r2", "created_tick": 3, "expires_tick": 83, "hold_id": "hold-yi-1", "kind": "reserve_committed", "order_id": "app-trap-1", "piece_id": "yi-white-1", "price_locked": 2, "replay": false, "ws": "yi"}
+{"color": "white", "hold_id": "hold-yi-1", "kind": "hold_released", "order_id": "app-trap-1", "reason": "coordinator_recovery_no_promise", "tick": 3, "ws": "yi"}
+{"kind": "quote_issued", "order_id": "app-real-ok", "quotes": [{"available": 1, "color": "white", "price": 2, "quote_id": "q-yi-white-3"}], "round_id": "app-real-ok-r1", "tick": 3, "ws": "yi"}
+{"color": "white", "commit_id": "app-real-ok-r1", "created_tick": 3, "expires_tick": 83, "hold_id": "hold-yi-2", "kind": "reserve_committed", "order_id": "app-real-ok", "piece_id": "yi-white-1", "price_locked": 2, "replay": false, "ws": "yi"}
+{"color": "white", "hold_id": "hold-yi-2", "kind": "piece_handed_to_mailing", "order_id": "app-real-ok", "parcel_id": "parcel-app-real-ok-white", "price_locked": 2, "tick": 3, "ws": "yi"}

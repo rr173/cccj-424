@@ -1,0 +1,4 @@
+{"kind": "quote_issued", "order_id": "app-literal-4", "quotes": [{"available": 1, "color": "blue", "price": 2, "quote_id": "q-jia-blue-1"}], "round_id": "app-literal-4-r1", "tick": 2, "ws": "jia"}
+{"color": "blue", "commit_id": "app-literal-4-r1", "created_tick": 2, "expires_tick": 82, "hold_id": "hold-jia-1", "kind": "reserve_committed", "order_id": "app-literal-4", "piece_id": "jia-blue-1", "price_locked": 2, "replay": false, "ws": "jia"}
+{"color": "blue", "hold_id": "hold-jia-1", "kind": "piece_handed_to_mailing", "order_id": "app-literal-4", "parcel_id": "parcel-app-literal-4-blue", "price_locked": 2, "tick": 6, "ws": "jia"}
+{"color": "blue", "kind": "price_changed", "new": 8, "note": "已存在保留的锁定价格不受影响", "old": 2, "tick": 6, "ws": "jia"}
