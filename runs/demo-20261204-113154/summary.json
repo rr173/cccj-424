@@ -1,0 +1,62 @@
+{
+  "run_root": "runs/demo-20261204-113154",
+  "scenarios": [
+    {
+      "name": "overlap_quote4_literal",
+      "title": "剧本0 · 题例直证：甲蓝2→8、乙白8→2 错开逆转，报价4（甲蓝2+乙白2）落在真实共同区间并留下双片",
+      "ok": true,
+      "passed": 18,
+      "failed": 0,
+      "dir": "runs/demo-20261204-113154/overlap_quote4_literal"
+    },
+    {
+      "name": "headline_quote4",
+      "title": "剧本1 · 真实共同区间的报价 4（多工坊最优组合 + 逆转留存）",
+      "ok": true,
+      "passed": 18,
+      "failed": 0,
+      "dir": "runs/demo-20261204-113154/headline_quote4"
+    },
+    {
+      "name": "reversal_trap",
+      "title": "剧本2 · 价格逆转陷阱 / 旧回复重放 / 承诺前崩溃恢复",
+      "ok": true,
+      "passed": 29,
+      "failed": 0,
+      "dir": "runs/demo-20261204-113154/reversal_trap"
+    },
+    {
+      "name": "tie_lexicographic",
+      "title": "剧本3 · 同总价按工坊字典序",
+      "ok": true,
+      "passed": 16,
+      "failed": 0,
+      "dir": "runs/demo-20261204-113154/tie_lexicographic"
+    },
+    {
+      "name": "crash_after_promise",
+      "title": "剧本4 · 承诺后崩溃恢复 + 寄出端持久重启",
+      "ok": true,
+      "passed": 17,
+      "failed": 0,
+      "dir": "runs/demo-20261204-113154/crash_after_promise"
+    },
+    {
+      "name": "partition_recovery",
+      "title": "剧本5 · 通信中断与恢复 + 幂等重提",
+      "ok": true,
+      "passed": 16,
+      "failed": 0,
+      "dir": "runs/demo-20261204-113154/partition_recovery"
+    },
+    {
+      "name": "glaze_recall",
+      "title": "剧本6 · 釉料批次召回：混批任意层命中 / 已寄回执丢失 / 延迟确认被拦 / 断链处理中与恢复对账 / 干净来源照常",
+      "ok": true,
+      "passed": 69,
+      "failed": 0,
+      "dir": "runs/demo-20261204-113154/glaze_recall"
+    }
+  ],
+  "all_ok": true
+}

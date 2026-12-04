@@ -153,7 +153,8 @@ class TestAllScenarios(unittest.TestCase):
     def test_all_scenarios_registered(self):
         self.assertEqual(set(SCENARIO_NAMES), {
             "overlap_quote4_literal", "headline_quote4", "reversal_trap",
-            "tie_lexicographic", "crash_after_promise", "partition_recovery"})
+            "tie_lexicographic", "crash_after_promise", "partition_recovery",
+            "glaze_recall"})
 
 
 if __name__ == "__main__":

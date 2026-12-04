@@ -51,7 +51,8 @@ class CoordinatorActor(Actor):
     # ================= 客户入口 =================
     def submit(self, customer_id: str, colors: List[str],
                idem_key: Optional[str] = None,
-               order_id: Optional[str] = None) -> Dict[str, Any]:
+               order_id: Optional[str] = None,
+               customer_name: Optional[str] = None) -> Dict[str, Any]:
         """受理一份订样申请。相同 idem_key 的重复提交幂等返回原申请。"""
         if idem_key:
             for existing in self.orders.values():
@@ -64,6 +65,7 @@ class CoordinatorActor(Actor):
         order = {
             "order_id": oid,
             "customer_id": customer_id,
+            "customer_name": customer_name,
             "idem_key": idem_key,
             "colors": list(colors),
             "status": OrderStatus.RECEIVED,
@@ -623,16 +625,61 @@ class CoordinatorActor(Actor):
         if order is None or order["status"] != OrderStatus.PROMISED:
             return
         parcels = p.get("parcels", {})
+        blocked: List[tuple] = []
         for d in order["dispatches"]:
             info = parcels.get(d["color"])
             if info:
                 d["mail_status"] = info.get("status")
                 d["sent_tick"] = info.get("sent_tick")
+                d["recall_hold"] = info.get("recall_hold")
+                if info.get("recall_hold") and info.get("status") != "sent":
+                    blocked.append((d, info))
         self._save()
-        if p.get("all_sent") and len(parcels) >= len(order["colors"]):
+        if blocked:
+            # 召回闸门拦截：受影响片未寄出，订单绝不能完成；承诺与锁定价不动
+            self._recall_intercept_order(order, blocked)
+        elif p.get("all_sent") and len(parcels) >= len(order["colors"]):
             self._complete_order(order, p)
         else:
             self._schedule_poll(order)
+
+    def _recall_intercept_order(self, order: Dict[str, Any],
+                                blocked: List[tuple]) -> None:
+        now = self.clock.now()
+        items = [{
+            "color": d["color"], "color_cn": color_cn(d["color"]),
+            "ws_id": d["ws_id"], "name": d["name"],
+            "parcel_id": d.get("parcel_id"),
+            "recall_id": info.get("recall_hold"),
+            "glaze_batch_key": info.get("glaze_batch_key"),
+            "mail_status": info.get("status"),
+        } for d, info in blocked]
+        recall_ids = sorted({it["recall_id"] for it in items if it.get("recall_id")})
+        total = (order.get("promise") or {}).get("total")
+        order["status"] = OrderStatus.RECALL_INTERCEPTED
+        order["recall_interception"] = {"tick": now, "recall_ids": recall_ids,
+                                        "items": items}
+        desc = "；".join(f"{it['color_cn']}色片（{it['name']}，包裹 {it['parcel_id']}，"
+                         f"批次 {it['glaze_batch_key']}）" for it in items)
+        order["conclusion"] = {
+            "kind": "recall_intercepted", "tick": now,
+            "recall_ids": recall_ids, "items": items, "total": total,
+            "text": (f"申请 {order['order_id']} 命中釉料召回 {','.join(recall_ids)}："
+                     f"{desc} 已被独立寄出端拦截（未确认实际寄出）。"
+                     f"原双色承诺与锁定价格（合计 {total} 元）保持不变，召回不改单、"
+                     f"不改价；被拦截色片不计为已寄出，本申请不显示完成。"
+                     f"若同一订单另有已落盘寄出的命中片，由召回处置结果列入"
+                     f"「已寄出，需通知客户」并通知对应客户。"),
+        }
+        self._save()
+        self.store.event("order_recall_intercepted", order_id=order["order_id"],
+                         recall_ids=recall_ids, items=items, total=total, tick=now)
+        self._hist(order, "order_recall_intercepted", recall_ids=recall_ids,
+                   items=[(it["color"], it["parcel_id"]) for it in items])
+        self.notify_customer(order, "conclusion_recall_intercepted",
+                             order["conclusion"]["text"],
+                             conclusion=order["conclusion"],
+                             recall_ids=recall_ids, recall_items=items)
 
     def _complete_order(self, order: Dict[str, Any], mail_status: Dict[str, Any]) -> None:
         now = self.clock.now()

@@ -9,7 +9,12 @@
     {"id": 1, "op": "receive", "parcel": {...}}
     {"id": 2, "op": "confirm_sent", "parcel_id": "parcel-app-1-blue"}
     {"id": 3, "op": "order_status", "order_id": "app-1"}
+    {"id": 4, "op": "recall_sync", "recall": {"recall_id": "R1",
+        "target_key": "jia::G1", "status": "effective", "version": 1,
+        "scope_keys": ["jia::G1", "bing::MIX"]}}
 
+召回范围持久化在 mail.db 的 recalls/recall_scopes 表；范围命中的包裹
+confirm_sent 返回 ``{"ok": false, "reason": "recall_blocked"}``，进程重启后仍生效。
 进程被 kill 后用同一 ``--state-dir`` 重启，所有包裹与确认仍在 mail.db 中。
 """
 from __future__ import annotations
@@ -48,6 +53,11 @@ def serve(state_dir: str) -> int:
                 result = {"parcels": svc.all_parcels()}
             elif op == "events":
                 result = {"events": svc.events()}
+            elif op == "recall_sync":
+                # 召回服务把版本化受影响批次键集合同步进独立寄出端 SQLite
+                result = svc.sync_recall_scope(req["recall"])
+            elif op == "recall_check":
+                result = {"hit": svc.active_recall_for_batch(req.get("glaze_batch_key"))}
             else:
                 result = {"ok": False, "error": f"unknown op {op!r}"}
             resp = {"id": rid, "result": result}

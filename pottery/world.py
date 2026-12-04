@@ -15,6 +15,7 @@ from .coordinator import CoordinatorActor
 from .customer import RecordingCustomer
 from .mailing import MailingActor
 from .model import TERMINAL_STATUSES, OrderStatus
+from .recall import RecallActor, batch_key, parse_batch_key
 from .store import Clock, JsonlLog, ensure_dir
 from .workshop import WorkshopActor
 
@@ -60,6 +61,10 @@ class World:
 
         self.mailing = MailingActor(self.bus, self.root / "mailing", self.clock)
         self.bus.register(self.mailing)
+
+        # 釉料批次召回服务：独立持久台账（recall/），通过总线向寄出端同步范围
+        self.recall = RecallActor(self.bus, self.root / "recall", self.clock)
+        self.bus.register(self.recall)
 
         self.cast = cast or DEFAULT_CAST
         self.quote_ttl = quote_ttl
@@ -127,9 +132,10 @@ class World:
 
     def submit(self, customer_id: str, colors: List[str],
                idem_key: Optional[str] = None,
-               order_id: Optional[str] = None) -> Dict[str, Any]:
+               order_id: Optional[str] = None,
+               customer_name: Optional[str] = None) -> Dict[str, Any]:
         order = self.coord.submit(customer_id, colors, idem_key=idem_key,
-                                  order_id=order_id)
+                                  order_id=order_id, customer_name=customer_name)
         self.bus.pump_due()
         return order
 
@@ -178,6 +184,45 @@ class World:
         self.mailing = m
         self.bus.pump_due()
         self.log("寄出接收端进程重启：同一 mail.db 重新打开，历史包裹持久保留")
+
+    # ---------- 釉料批次追溯 ----------
+    def register_glaze_batch(self, owner_ws_id: str, batch_no: str,
+                             kind: Optional[str] = None,
+                             sources: Optional[List[Dict[str, str]]] = None,
+                             note: str = "") -> Dict[str, Any]:
+        """在召回台账登记工坊釉料批次（原料/分装/混成）。"""
+        return self.recall.service.register_batch(
+            owner_ws_id, batch_no, kind=kind, sources=sources, note=note)
+
+    def bind_glaze(self, ws_id: str, piece_id: str, batch_ref: Any) -> Dict[str, Any]:
+        """把实际色片绑定到已登记批次，并把绑定镜像到工坊色卡记录。
+
+        ``batch_ref`` 可以是 ``"ws::batch"`` 键或 ``{ws_id,batch_no}``。
+        """
+        if isinstance(batch_ref, str):
+            owner, no = parse_batch_key(batch_ref)
+            key = batch_ref
+            ref = {"ws_id": owner, "batch_no": no, "key": key}
+        else:
+            owner = batch_ref["ws_id"]
+            no = batch_ref["batch_no"]
+            key = batch_key(owner, no)
+            ref = {"ws_id": owner, "batch_no": no, "key": key}
+        rec = self.recall.service.bind_piece(ws_id, piece_id, key)
+        ws = self.workshops[ws_id]
+        ws.attach_glaze(piece_id, ref)
+        return rec
+
+    def crash_restart_recall(self) -> Dict[str, Any]:
+        """召回服务进程重启：用同一 recall/ 目录重建台账与 actor 并对账同步。"""
+        self.bus.unregister("recall")
+        r = RecallActor(self.bus, self.root / "recall", self.clock)
+        self.bus.register(r)
+        self.recall = r
+        ids = r.reconcile()
+        self.bus.pump_due()
+        self.log(f"召回服务已用同一状态目录重启；重新同步生效召回范围：{ids}")
+        return {"resynced": ids}
 
     # ---------- 邮政确认辅助 ----------
     def wait_parcels_received(self, oid: str, expect: int = 2) -> None:

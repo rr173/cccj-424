@@ -124,6 +124,39 @@ class WorkshopActor(Actor):
         self.store.save()
         return rec
 
+    # ---------- 釉料批次追溯：把召回台账中的绑定镜像到实际色片记录 ----------
+    def attach_glaze(self, piece_id: str, glaze_ref: Dict[str, Any]) -> Dict[str, Any]:
+        """把一片色片的用料批次写到色卡片记录上。
+
+        绑定权威在召回台账（``RecallService.bind_piece``），这里只是让
+        “实际交接的那一片”在生成交接清单/包裹时带上批次，寄出端与召回
+        处置据此判定；未调用本方法的色片 ``glaze_batch`` 为空 = 未追溯。
+        """
+        target = None
+        target_color = None
+        for color, card in self.store.data["color_cards"].items():
+            for p in card.get("pieces", []):
+                if p["piece_id"] == piece_id:
+                    target = p
+                    target_color = color
+                    break
+            if target is not None:
+                break
+        if target is None:
+            raise WorkshopError(f"{self.name} 没有色片 {piece_id}，无法绑定釉料批次")
+        ref = {
+            "ws_id": glaze_ref.get("ws_id"),
+            "batch_no": glaze_ref.get("batch_no"),
+            "key": glaze_ref.get("key")
+            or f"{glaze_ref.get('ws_id')}::{glaze_ref.get('batch_no')}",
+        }
+        target["glaze_batch"] = ref
+        self.store.event("piece_glaze_attached", ws=self.ws_id, piece_id=piece_id,
+                         color=target_color, glaze_batch=ref, tick=self.clock.now())
+        self.store.save()
+        return {"ws_id": self.ws_id, "piece_id": piece_id,
+                "color": target_color, "glaze_batch": ref}
+
     # ---------- 租约清扫 ----------
     def sweep_expired(self) -> List[str]:
         now = self.clock.now()
@@ -389,6 +422,8 @@ class WorkshopActor(Actor):
         piece = self._find_piece(h["color"], h["piece_id"])
         if piece:
             piece["status"] = "dispatched"
+        # 以实际交接的那一片为准：携带该片刻录的用料批次（无绑定则为 None=未追溯）
+        glaze_batch = (piece or {}).get("glaze_batch")
         parcel = {
             "parcel_id": f"parcel-{h['order_id']}-{h['color']}",
             "order_id": h["order_id"],
@@ -399,12 +434,14 @@ class WorkshopActor(Actor):
             "piece_id": h["piece_id"],
             "hold_id": hid,
             "price_locked": h["price_locked"],
+            "glaze_batch": glaze_batch,
             "created_tick": now,
         }
         h["parcel"] = parcel
         self.store.event("piece_handed_to_mailing", ws=self.ws_id, hold_id=hid,
                          parcel_id=parcel["parcel_id"], order_id=h["order_id"],
-                         color=h["color"], price_locked=h["price_locked"], tick=now)
+                         color=h["color"], price_locked=h["price_locked"],
+                         glaze_batch=glaze_batch, tick=now)
         self.store.save()
         self._reply(env, "consume_reply", {"ok": True, "hold_id": hid, "parcel": parcel})
 

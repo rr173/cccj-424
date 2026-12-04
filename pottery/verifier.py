@@ -50,6 +50,8 @@ class Artifacts:
     ws_events: Dict[str, List[Dict[str, Any]]]
     mail_rows: List[Dict[str, Any]]
     mail_events: List[Dict[str, Any]]
+    recall_state: Dict[str, Any] = field(default_factory=dict)
+    recall_events: List[Dict[str, Any]] = field(default_factory=list)
     report: Optional[Dict[str, Any]] = field(default=None)
 
     @property
@@ -83,8 +85,10 @@ def load_artifacts(scenario_dir: Path | str) -> Artifacts:
         finally:
             conn.close()
     report = read_json(d / "report.json", default=None)
+    recall_state = read_json(d / "recall" / "recall_state.json", default={}) or {}
+    recall_events = _read_jsonl(d / "recall" / "recall_events.jsonl")
     return Artifacts(d, messages, coord, coord_events, workshops, ws_events,
-                     mail_rows, mail_events, report)
+                     mail_rows, mail_events, recall_state, recall_events, report)
 
 
 def _quote_map(a: Artifacts) -> Dict[str, Dict[str, Any]]:
@@ -118,7 +122,8 @@ def verify_directory(scenario_dir: Path | str) -> List[Check]:
     for oid, o in orders.items():
         terminal = o.get("status") in (OrderStatus.COMPLETED, OrderStatus.DECLINED,
                                        OrderStatus.ABORTED_NO_PROMISE,
-                                       OrderStatus.FULFILLMENT_FAILED)
+                                       OrderStatus.FULFILLMENT_FAILED,
+                                       OrderStatus.RECALL_INTERCEPTED)
         concl = o.get("conclusion")
         checks.append(chk(
             f"V01-terminal-conclusion:{oid}",
@@ -164,6 +169,7 @@ def verify_directory(scenario_dir: Path | str) -> List[Check]:
             OrderStatus.DECLINED: "conclusion_declined",
             OrderStatus.ABORTED_NO_PROMISE: "conclusion_aborted_recovery",
             OrderStatus.FULFILLMENT_FAILED: "conclusion_failed",
+            OrderStatus.RECALL_INTERCEPTED: "conclusion_recall_intercepted",
         }.get(st)
         ok = expected is not None and expected in kinds
         checks.append(chk(f"V15-customer-terminal-notice:{oid}", ok,
@@ -342,6 +348,90 @@ def verify_directory(scenario_dir: Path | str) -> List[Check]:
                       send_count > 0 and not error_recs,
                       f"审计消息 {len(a.messages)} 条（send {send_count}）；"
                       f"处理器错误 {len(error_recs)}"))
+
+    # ---------- V14 釉料批次台账完整性（仅有召回台账的运行执行） ----------
+    rs = a.recall_state or {}
+    batches = rs.get("batches", {})
+    bindings = rs.get("bindings", {})
+    recalls = rs.get("recalls", {})
+    if batches or bindings or recalls:
+        from .recall import affected_closure, ref_key as _ref_key
+        graph_bad: List[str] = []
+        for key, b in batches.items():
+            if b.get("key") != key:
+                graph_bad.append(f"{key}:key-mismatch")
+            for src in b.get("sources", []):
+                sk = _ref_key(src) if isinstance(src, dict) else str(src)
+                if sk not in batches:
+                    graph_bad.append(f"{key}->missing-source {sk}")
+        checks.append(chk("V14-recall-batch-graph-integrity", not graph_bad,
+                           f"登记批次 {len(batches)}、绑定 {len(bindings)}、召回 {len(recalls)}；"
+                           f"来源缺失/键不一致 {graph_bad[:3]}"))
+        # 绑定引用的批次必须存在；工坊色卡片上的镜像必须与台账绑定一致
+        bind_bad: List[str] = []
+        for pkey, bd in bindings.items():
+            if bd.get("batch_key") not in batches:
+                bind_bad.append(f"{pkey}->{bd.get('batch_key')}")
+            ws_state = a.workshops.get(f"ws_{bd.get('ws_id')}", {})
+            mirrored = None
+            for card in ws_state.get("color_cards", {}).values():
+                for p in card.get("pieces", []):
+                    if p.get("piece_id") == bd.get("piece_id"):
+                        mirrored = (p.get("glaze_batch") or {}).get("key")
+            if mirrored != bd.get("batch_key"):
+                bind_bad.append(f"{pkey} mirror={mirrored} ledger={bd.get('batch_key')}")
+        checks.append(chk("V14-recall-piece-binding-mirror", not bind_bad,
+                          f"片绑定 {len(bindings)} 条；台账与工坊色卡镜像不一致 {bind_bad[:3]}"))
+        # 召回编号：目标批次存在；同一编号不得出现冲突目标（状态快照每号一条）
+        rec_bad = [rid for rid, r in recalls.items() if r.get("target_key") not in batches]
+        checks.append(chk("V14-recall-id-targets-registered", not rec_bad,
+                          f"召回单 {list(recalls)}；目标未登记 {rec_bad}"))
+
+        # ---------- V16 召回处置以寄出端落盘为准 + 闸门持久化 ----------
+        db = a.dir / "mailing" / "mail.db"
+        scope_rows: List[Dict[str, Any]] = []
+        if db.exists():
+            conn = sqlite3.connect(str(db))
+            conn.row_factory = sqlite3.Row
+            try:
+                scope_rows = [dict(r) for r in conn.execute(
+                    "SELECT recall_id, batch_key FROM recall_scopes")]
+            except sqlite3.Error:
+                scope_rows = []
+            finally:
+                conn.close()
+        for rid, r in recalls.items():
+            if r.get("status") != "effective":
+                continue
+            closure = affected_closure(batches, r["target_key"])
+            affected_rows = [p for p in a.mail_rows if p.get("glaze_batch_key") in closure]
+            sent_hit = [p for p in affected_rows if p.get("status") == "sent"]
+            open_hit = [p for p in affected_rows if p.get("status") != "sent"]
+            auth_bad: List[str] = []
+            # 已落盘 sent 的命中片：分类为需通知客户，且不应带拦截标记
+            for p in sent_hit:
+                if p.get("recall_hold"):
+                    auth_bad.append(f"{p['parcel_id']}:sent-but-hold={p.get('recall_hold')}")
+            # 未寄出的命中片：必须已被召回闸门/同步标记拦截，且状态确实不是 sent
+            for p in open_hit:
+                if p.get("recall_hold") != rid:
+                    auth_bad.append(f"{p['parcel_id']}:open-hit-no-hold({p.get('recall_hold')})")
+            # 寄出端 SQLite 必须持久化该召回的范围键（独立进程重启后仍在）
+            persisted_keys = {s["batch_key"] for s in scope_rows if s["recall_id"] == rid}
+            missing_scope = sorted(closure - persisted_keys)
+            ok = not auth_bad and not missing_scope
+            checks.append(chk(
+                f"V16-recall-disposition-authority:{rid}", ok,
+                f"范围 {len(closure)} 批；命中包裹 {len(affected_rows)}"
+                f"（已寄出 {len(sent_hit)} 需通知 / 未寄出 {len(open_hit)} 已拦截）；"
+                f"分类/标记异常 {auth_bad[:3]}；寄出端缺持久化范围键 {missing_scope[:3]}"))
+            # 被拦截订单不得显示完成，且承诺总价/锁定价保持
+            for p in open_hit:
+                o = orders.get(p.get("order_id"), {})
+                if o.get("status") == OrderStatus.COMPLETED:
+                    checks.append(chk(
+                        f"V16-intercepted-order-not-completed:{p['order_id']}", False,
+                        f"订单 {p['order_id']} 含被拦截命中片 {p['parcel_id']} 却为 COMPLETED"))
     return checks
 
 

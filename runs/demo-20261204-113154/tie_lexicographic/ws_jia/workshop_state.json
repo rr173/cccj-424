@@ -1,0 +1,84 @@
+{
+  "ws_id": "jia",
+  "name": "甲",
+  "price_seq": 0,
+  "quote_seq": 1,
+  "hold_seq": 1,
+  "color_cards": {
+    "blue": {
+      "price": 1,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "jia-blue-1",
+          "color": "blue",
+          "status": "dispatched",
+          "hold_id": "hold-jia-1"
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-jia-1": {
+      "hold_id": "hold-jia-1",
+      "idem_key": "app-tie-r1:blue",
+      "order_id": "app-tie",
+      "round_id": "app-tie-r1",
+      "round_no": 1,
+      "commit_id": "app-tie-r1",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "piece_id": "jia-blue-1",
+      "quote_id": "q-jia-blue-1",
+      "price_locked": 1,
+      "status": "consumed",
+      "created_tick": 0,
+      "expires_tick": 80,
+      "released_tick": null,
+      "consumed_tick": 0,
+      "parcel": {
+        "parcel_id": "parcel-app-tie-blue",
+        "order_id": "app-tie",
+        "color": "blue",
+        "ws_addr": "ws_jia",
+        "ws_id": "jia",
+        "ws_name": "甲",
+        "piece_id": "jia-blue-1",
+        "hold_id": "hold-jia-1",
+        "price_locked": 1,
+        "glaze_batch": null,
+        "created_tick": 0
+      }
+    }
+  },
+  "idem_index": {
+    "app-tie-r1:blue": "hold-jia-1"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-jia-blue-1",
+      "ws_addr": "ws_jia",
+      "ws_id": "jia",
+      "name": "甲",
+      "color": "blue",
+      "price": 1,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-tie-r1",
+      "order_id": "app-tie",
+      "tick": 0
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "blue",
+      "old": null,
+      "new": 1,
+      "source": "setup"
+    }
+  ]
+}

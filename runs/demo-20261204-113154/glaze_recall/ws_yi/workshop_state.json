@@ -1,0 +1,190 @@
+{
+  "ws_id": "yi",
+  "name": "乙",
+  "price_seq": 0,
+  "quote_seq": 4,
+  "hold_seq": 2,
+  "color_cards": {
+    "white": {
+      "price": 6,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "yi-white-1",
+          "color": "white",
+          "status": "dispatched",
+          "hold_id": "hold-yi-1",
+          "glaze_batch": {
+            "ws_id": "yi",
+            "batch_no": "G-YI-WHITE-RAW",
+            "key": "yi::G-YI-WHITE-RAW"
+          }
+        },
+        {
+          "piece_id": "yi-white-2",
+          "color": "white",
+          "status": "dispatched",
+          "hold_id": "hold-yi-2",
+          "glaze_batch": {
+            "ws_id": "yi",
+            "batch_no": "G-YI-WHITE-RAW2",
+            "key": "yi::G-YI-WHITE-RAW2"
+          }
+        },
+        {
+          "piece_id": "yi-white-3",
+          "color": "white",
+          "status": "available",
+          "hold_id": null
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-yi-1": {
+      "hold_id": "hold-yi-1",
+      "idem_key": "app-r6-late-r1:white",
+      "order_id": "app-r6-late",
+      "round_id": "app-r6-late-r1",
+      "round_no": 1,
+      "commit_id": "app-r6-late-r1",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "piece_id": "yi-white-1",
+      "quote_id": "q-yi-white-3",
+      "price_locked": 6,
+      "status": "consumed",
+      "created_tick": 12,
+      "expires_tick": 92,
+      "released_tick": null,
+      "consumed_tick": 12,
+      "parcel": {
+        "parcel_id": "parcel-app-r6-late-white",
+        "order_id": "app-r6-late",
+        "color": "white",
+        "ws_addr": "ws_yi",
+        "ws_id": "yi",
+        "ws_name": "乙",
+        "piece_id": "yi-white-1",
+        "hold_id": "hold-yi-1",
+        "price_locked": 6,
+        "glaze_batch": {
+          "ws_id": "yi",
+          "batch_no": "G-YI-WHITE-RAW",
+          "key": "yi::G-YI-WHITE-RAW"
+        },
+        "created_tick": 12
+      }
+    },
+    "hold-yi-2": {
+      "hold_id": "hold-yi-2",
+      "idem_key": "app-r6-clean-r1:white",
+      "order_id": "app-r6-clean",
+      "round_id": "app-r6-clean-r1",
+      "round_no": 1,
+      "commit_id": "app-r6-clean-r1",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "piece_id": "yi-white-2",
+      "quote_id": "q-yi-white-4",
+      "price_locked": 6,
+      "status": "consumed",
+      "created_tick": 12,
+      "expires_tick": 92,
+      "released_tick": null,
+      "consumed_tick": 12,
+      "parcel": {
+        "parcel_id": "parcel-app-r6-clean-white",
+        "order_id": "app-r6-clean",
+        "color": "white",
+        "ws_addr": "ws_yi",
+        "ws_id": "yi",
+        "ws_name": "乙",
+        "piece_id": "yi-white-2",
+        "hold_id": "hold-yi-2",
+        "price_locked": 6,
+        "glaze_batch": {
+          "ws_id": "yi",
+          "batch_no": "G-YI-WHITE-RAW2",
+          "key": "yi::G-YI-WHITE-RAW2"
+        },
+        "created_tick": 12
+      }
+    }
+  },
+  "idem_index": {
+    "app-r6-late-r1:white": "hold-yi-1",
+    "app-r6-clean-r1:white": "hold-yi-2"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-yi-white-1",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "price": 6,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 3,
+      "round_id": "app-r6-sent-r1",
+      "order_id": "app-r6-sent",
+      "tick": 0
+    },
+    {
+      "quote_id": "q-yi-white-2",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "price": 6,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 3,
+      "round_id": "app-r6-block-r1",
+      "order_id": "app-r6-block",
+      "tick": 5
+    },
+    {
+      "quote_id": "q-yi-white-3",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "price": 6,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 3,
+      "round_id": "app-r6-late-r1",
+      "order_id": "app-r6-late",
+      "tick": 12
+    },
+    {
+      "quote_id": "q-yi-white-4",
+      "ws_addr": "ws_yi",
+      "ws_id": "yi",
+      "name": "乙",
+      "color": "white",
+      "price": 6,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 2,
+      "round_id": "app-r6-clean-r1",
+      "order_id": "app-r6-clean",
+      "tick": 12
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "white",
+      "old": null,
+      "new": 6,
+      "source": "setup"
+    }
+  ]
+}

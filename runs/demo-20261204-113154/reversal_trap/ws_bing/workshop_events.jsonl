@@ -1,0 +1,3 @@
+{"kind": "quote_issued", "order_id": "app-trap-1", "quotes": [{"available": 1, "color": "blue", "price": 3, "quote_id": "q-bing-blue-1"}], "round_id": "app-trap-1-r1", "tick": 0, "ws": "bing"}
+{"kind": "quote_issued", "order_id": "app-trap-1", "quotes": [{"available": 1, "color": "blue", "price": 3, "quote_id": "q-bing-blue-2"}], "round_id": "app-trap-1-r2", "tick": 3, "ws": "bing"}
+{"kind": "quote_issued", "order_id": "app-real-ok", "quotes": [{"available": 1, "color": "blue", "price": 3, "quote_id": "q-bing-blue-3"}], "round_id": "app-real-ok-r1", "tick": 3, "ws": "bing"}

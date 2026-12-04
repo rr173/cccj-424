@@ -1,0 +1,102 @@
+{
+  "name": "partition_recovery",
+  "title": "剧本5 · 通信中断与恢复 + 幂等重提",
+  "ok": true,
+  "error": null,
+  "checks": [
+    {
+      "check_id": "S5-01-quote-traffic-blocked-during-outage",
+      "ok": true,
+      "detail": "中断期间总线记录阻断事件 12 条（报价请求无法到达工坊）"
+    },
+    {
+      "check_id": "S5-02-succeeds-after-communication-recovery",
+      "ok": true,
+      "detail": "通信恢复后申请完成，组合总价 4"
+    },
+    {
+      "check_id": "S5-03-idempotent-resubmit",
+      "ok": true,
+      "detail": "重复提交命中同一申请 app-partition，当前申请总数 1"
+    },
+    {
+      "check_id": "V01-terminal-conclusion:app-partition",
+      "ok": true,
+      "detail": "status=COMPLETED conclusion=有"
+    },
+    {
+      "check_id": "V02-no-single-color-commit",
+      "ok": true,
+      "detail": "双色整体承诺通知 1 条；违规 0 条 []"
+    },
+    {
+      "check_id": "V15-customer-terminal-notice:app-partition",
+      "ok": true,
+      "detail": "status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']"
+    },
+    {
+      "check_id": "V03-both-parcels-sent:app-partition",
+      "ok": true,
+      "detail": "mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}"
+    },
+    {
+      "check_id": "V04-locked-total-and-prices:app-partition",
+      "ok": true,
+      "detail": "承诺总价 4，明细核对 通过"
+    },
+    {
+      "check_id": "V05-same-round-quotes:app-partition:lock-app-partition-r4",
+      "ok": true,
+      "detail": "锁定轮次 app-partition-r4；跨轮/缺失 quote=[]"
+    },
+    {
+      "check_id": "V06-real-common-interval:app-partition",
+      "ok": true,
+      "detail": "共同区间 [25,105]（tick）；双保留证据 一致"
+    },
+    {
+      "check_id": "V07-price-lock-immune-to-reversal:app-partition",
+      "ok": true,
+      "detail": "甲/blue 锁 2 （锁时有效价 2，现价 2）；丁/white 锁 2 （锁时有效价 2，现价 2）"
+    },
+    {
+      "check_id": "V08-selection-optimal:app-partition:app-partition-r4",
+      "ok": true,
+      "detail": "重算最优 total=4 key=('甲', '丁')；锁定组合 total=4 sig=[('blue', 'jia', 2), ('white', 'ding', 2)]"
+    },
+    {
+      "check_id": "V09-replay-old-reply-rejected",
+      "ok": true,
+      "detail": "本剧本未注入重放（跳过）"
+    },
+    {
+      "check_id": "V11-workshops-always-quote-when-reachable",
+      "ok": true,
+      "detail": "已投递报价请求 4 条，全部收到回复；链路阻断丢弃报价请求 12 条（恢复后重发）；未回复 []"
+    },
+    {
+      "check_id": "V12-mailing-sqlite-persistent",
+      "ok": true,
+      "detail": "mail.db 包裹 2，已寄出 2，完成单需确认色片 2"
+    },
+    {
+      "check_id": "V13-message-audit-no-handler-errors",
+      "ok": true,
+      "detail": "审计消息 91 条（send 43）；处理器错误 0"
+    }
+  ],
+  "transcript": [
+    "[t=  0] 工坊链路全部 中断(down)",
+    "[t= 25] 工坊链路全部 恢复(up)",
+    "[t= 25] 通信恢复：协调器立即发起新一轮询价",
+    "[t= 25] 邮政模拟确认实际寄出：parcel-app-partition-blue（蓝）",
+    "[t= 25] 邮政模拟确认实际寄出：parcel-app-partition-white（白）"
+  ],
+  "orders": {
+    "app-partition": {
+      "status": "COMPLETED",
+      "conclusion": "completed",
+      "total": 4
+    }
+  }
+}

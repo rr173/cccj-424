@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from .model import (BLUE, WHITE, Check, OrderStatus, color_cn)
+from .recall_scenario import RECALL_CAST, s6_glaze_recall
 from .verifier import chk, verify_directory
 from .world import CastColor, CastWorkshop, World
 
@@ -35,6 +36,8 @@ SCENARIO_TITLES: Dict[str, str] = {
     "tie_lexicographic": "剧本3 · 同总价按工坊字典序",
     "crash_after_promise": "剧本4 · 承诺后崩溃恢复 + 寄出端持久重启",
     "partition_recovery": "剧本5 · 通信中断与恢复 + 幂等重提",
+    "glaze_recall": "剧本6 · 釉料批次召回：混批任意层命中 / 已寄回执丢失 / "
+                    "延迟确认被拦 / 断链处理中与恢复对账 / 干净来源照常",
 }
 SCENARIO_NAMES = list(SCENARIO_TITLES.keys())
 
@@ -55,6 +58,7 @@ LITERAL_CAST: List[CastWorkshop] = [
 SCENARIO_CAST: Dict[str, List[CastWorkshop]] = {
     "tie_lexicographic": TIE_CAST,
     "overlap_quote4_literal": LITERAL_CAST,
+    "glaze_recall": RECALL_CAST,
 }
 
 
@@ -410,6 +414,7 @@ SCRIPTS: Dict[str, Callable[[World], List[Check]]] = {
     "tie_lexicographic": s3_tie,
     "crash_after_promise": s4_crash_after_promise,
     "partition_recovery": s5_partition,
+    "glaze_recall": s6_glaze_recall,
 }
 
 

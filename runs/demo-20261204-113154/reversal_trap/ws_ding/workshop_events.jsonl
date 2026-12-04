@@ -1,0 +1,5 @@
+{"kind": "quote_issued", "order_id": "app-trap-1", "quotes": [{"available": 1, "color": "white", "price": 2, "quote_id": "q-ding-white-1"}], "round_id": "app-trap-1-r1", "tick": 0, "ws": "ding"}
+{"color": "white", "kind": "local_sale", "piece_id": "ding-white-1", "tick": 0, "ws_id": "ding"}
+{"color": "white", "detail": "丁的白色最后一片已被本地顾客买走", "kind": "reserve_rejected", "order_id": "app-trap-1", "reason": "sold_out", "round_id": "app-trap-1-r1", "tick": 0, "ws": "ding"}
+{"kind": "quote_issued", "order_id": "app-trap-1", "quotes": [{"available": 0, "color": "white", "price": 2, "quote_id": "q-ding-white-2"}], "round_id": "app-trap-1-r2", "tick": 3, "ws": "ding"}
+{"kind": "quote_issued", "order_id": "app-real-ok", "quotes": [{"available": 0, "color": "white", "price": 2, "quote_id": "q-ding-white-3"}], "round_id": "app-real-ok-r1", "tick": 3, "ws": "ding"}

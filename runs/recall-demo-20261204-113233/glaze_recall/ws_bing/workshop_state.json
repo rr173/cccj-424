@@ -1,0 +1,184 @@
+{
+  "ws_id": "bing",
+  "name": "丙",
+  "price_seq": 0,
+  "quote_seq": 4,
+  "hold_seq": 2,
+  "color_cards": {
+    "blue": {
+      "price": 4,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "bing-blue-1",
+          "color": "blue",
+          "status": "dispatched",
+          "hold_id": "hold-bing-1",
+          "glaze_batch": {
+            "ws_id": "bing",
+            "batch_no": "G-BLEND-MIX",
+            "key": "bing::G-BLEND-MIX"
+          }
+        },
+        {
+          "piece_id": "bing-blue-2",
+          "color": "blue",
+          "status": "dispatched",
+          "hold_id": "hold-bing-2",
+          "glaze_batch": {
+            "ws_id": "bing",
+            "batch_no": "G-BLEND-LATE",
+            "key": "bing::G-BLEND-LATE"
+          }
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-bing-1": {
+      "hold_id": "hold-bing-1",
+      "idem_key": "app-r6-block-r1:blue",
+      "order_id": "app-r6-block",
+      "round_id": "app-r6-block-r1",
+      "round_no": 1,
+      "commit_id": "app-r6-block-r1",
+      "ws_addr": "ws_bing",
+      "ws_id": "bing",
+      "name": "丙",
+      "color": "blue",
+      "piece_id": "bing-blue-1",
+      "quote_id": "q-bing-blue-2",
+      "price_locked": 4,
+      "status": "consumed",
+      "created_tick": 5,
+      "expires_tick": 85,
+      "released_tick": null,
+      "consumed_tick": 5,
+      "parcel": {
+        "parcel_id": "parcel-app-r6-block-blue",
+        "order_id": "app-r6-block",
+        "color": "blue",
+        "ws_addr": "ws_bing",
+        "ws_id": "bing",
+        "ws_name": "丙",
+        "piece_id": "bing-blue-1",
+        "hold_id": "hold-bing-1",
+        "price_locked": 4,
+        "glaze_batch": {
+          "ws_id": "bing",
+          "batch_no": "G-BLEND-MIX",
+          "key": "bing::G-BLEND-MIX"
+        },
+        "created_tick": 5
+      }
+    },
+    "hold-bing-2": {
+      "hold_id": "hold-bing-2",
+      "idem_key": "app-r6-late-r1:blue",
+      "order_id": "app-r6-late",
+      "round_id": "app-r6-late-r1",
+      "round_no": 1,
+      "commit_id": "app-r6-late-r1",
+      "ws_addr": "ws_bing",
+      "ws_id": "bing",
+      "name": "丙",
+      "color": "blue",
+      "piece_id": "bing-blue-2",
+      "quote_id": "q-bing-blue-3",
+      "price_locked": 4,
+      "status": "consumed",
+      "created_tick": 12,
+      "expires_tick": 92,
+      "released_tick": null,
+      "consumed_tick": 12,
+      "parcel": {
+        "parcel_id": "parcel-app-r6-late-blue",
+        "order_id": "app-r6-late",
+        "color": "blue",
+        "ws_addr": "ws_bing",
+        "ws_id": "bing",
+        "ws_name": "丙",
+        "piece_id": "bing-blue-2",
+        "hold_id": "hold-bing-2",
+        "price_locked": 4,
+        "glaze_batch": {
+          "ws_id": "bing",
+          "batch_no": "G-BLEND-LATE",
+          "key": "bing::G-BLEND-LATE"
+        },
+        "created_tick": 12
+      }
+    }
+  },
+  "idem_index": {
+    "app-r6-block-r1:blue": "hold-bing-1",
+    "app-r6-late-r1:blue": "hold-bing-2"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-bing-blue-1",
+      "ws_addr": "ws_bing",
+      "ws_id": "bing",
+      "name": "丙",
+      "color": "blue",
+      "price": 4,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 2,
+      "round_id": "app-r6-sent-r1",
+      "order_id": "app-r6-sent",
+      "tick": 0
+    },
+    {
+      "quote_id": "q-bing-blue-2",
+      "ws_addr": "ws_bing",
+      "ws_id": "bing",
+      "name": "丙",
+      "color": "blue",
+      "price": 4,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 2,
+      "round_id": "app-r6-block-r1",
+      "order_id": "app-r6-block",
+      "tick": 5
+    },
+    {
+      "quote_id": "q-bing-blue-3",
+      "ws_addr": "ws_bing",
+      "ws_id": "bing",
+      "name": "丙",
+      "color": "blue",
+      "price": 4,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-r6-late-r1",
+      "order_id": "app-r6-late",
+      "tick": 12
+    },
+    {
+      "quote_id": "q-bing-blue-4",
+      "ws_addr": "ws_bing",
+      "ws_id": "bing",
+      "name": "丙",
+      "color": "blue",
+      "price": 4,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 0,
+      "round_id": "app-r6-clean-r1",
+      "order_id": "app-r6-clean",
+      "tick": 12
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "blue",
+      "old": null,
+      "new": 4,
+      "source": "setup"
+    }
+  ]
+}

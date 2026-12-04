@@ -23,6 +23,7 @@ class OrderStatus:
     DECLINED = "DECLINED"            # 从未对外承诺：无可行组合 / 重试耗尽（明确结论）
     ABORTED_NO_PROMISE = "ABORTED_NO_PROMISE"  # 故障恢复时未承诺，双片全释放（明确结论）
     FULFILLMENT_FAILED = "FULFILLMENT_FAILED"  # 承诺后履约失败（明确结论）
+    RECALL_INTERCEPTED = "RECALL_INTERCEPTED"  # 承诺后命中釉料召回，受影响片被拦截，订单不完成
 
 
 TERMINAL_STATUSES = {
@@ -30,6 +31,7 @@ TERMINAL_STATUSES = {
     OrderStatus.DECLINED,
     OrderStatus.ABORTED_NO_PROMISE,
     OrderStatus.FULFILLMENT_FAILED,
+    OrderStatus.RECALL_INTERCEPTED,
 }
 
 # 客户可见视图：只有“双色整体已承诺”之后才能出现 committed；
@@ -40,7 +42,7 @@ def customer_view(status: str) -> str:
     if status == OrderStatus.PROMISED:
         return "committed_both"
     if status in (OrderStatus.DECLINED, OrderStatus.ABORTED_NO_PROMISE,
-                  OrderStatus.FULFILLMENT_FAILED):
+                  OrderStatus.FULFILLMENT_FAILED, OrderStatus.RECALL_INTERCEPTED):
         return "closed_with_conclusion"
     return "pending"
 
