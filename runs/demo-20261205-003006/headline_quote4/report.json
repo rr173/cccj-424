@@ -1,0 +1,111 @@
+{
+  "name": "headline_quote4",
+  "title": "剧本1 · 真实共同区间的报价 4（多工坊最优组合 + 逆转留存）",
+  "ok": true,
+  "error": null,
+  "checks": [
+    {
+      "check_id": "S1-01-combo-real-total-4",
+      "ok": true,
+      "detail": "锁定组合：[('甲', '蓝', 2), ('丁', '白', 2)]，总价 4 元"
+    },
+    {
+      "check_id": "S1-02-common-interval-overlap",
+      "ok": true,
+      "detail": "两份保留的共同有效区间 tick [0, 80]，锁定时刻 0 落在其中"
+    },
+    {
+      "check_id": "S1-03-completed-both-actually-sent",
+      "ok": true,
+      "detail": "终态 COMPLETED；邮寄状态 ['sent', 'sent']"
+    },
+    {
+      "check_id": "S1-04-committed-price-unchanged-after-reversal",
+      "ok": true,
+      "detail": "甲现价已涨至 8，但承诺/保留/邮寄记录中的蓝片仍为锁定 2 元，完成总价仍为 4"
+    },
+    {
+      "check_id": "S1-05-customer-view-discipline",
+      "ok": true,
+      "detail": "客户收到的通知序列=['application_received', 'promised_both', 'completed']（未决阶段无任何单色承诺）"
+    },
+    {
+      "check_id": "V01-terminal-conclusion:app-quote4",
+      "ok": true,
+      "detail": "status=COMPLETED conclusion=有"
+    },
+    {
+      "check_id": "V02-no-single-color-commit",
+      "ok": true,
+      "detail": "双色整体承诺通知 1 条；违规 0 条 []"
+    },
+    {
+      "check_id": "V15-customer-terminal-notice:app-quote4",
+      "ok": true,
+      "detail": "status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']"
+    },
+    {
+      "check_id": "V03-both-parcels-sent:app-quote4",
+      "ok": true,
+      "detail": "mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}"
+    },
+    {
+      "check_id": "V04-locked-total-and-prices:app-quote4",
+      "ok": true,
+      "detail": "承诺总价 4，明细核对 通过"
+    },
+    {
+      "check_id": "V05-same-round-quotes:app-quote4:lock-app-quote4-r1",
+      "ok": true,
+      "detail": "锁定轮次 app-quote4-r1；跨轮/缺失 quote=[]"
+    },
+    {
+      "check_id": "V06-real-common-interval:app-quote4",
+      "ok": true,
+      "detail": "共同区间 [0,80]（tick）；双保留证据 一致"
+    },
+    {
+      "check_id": "V07-price-lock-immune-to-reversal:app-quote4",
+      "ok": true,
+      "detail": "甲/blue 锁 2 （锁时有效价 2，现价 8）；丁/white 锁 2 （锁时有效价 2，现价 2）"
+    },
+    {
+      "check_id": "V08-selection-optimal:app-quote4:app-quote4-r1",
+      "ok": true,
+      "detail": "重算最优 total=4 key=('甲', '丁')；锁定组合 total=4 sig=[('blue', 'jia', 2), ('white', 'ding', 2)]"
+    },
+    {
+      "check_id": "V09-replay-old-reply-rejected",
+      "ok": true,
+      "detail": "本剧本未注入旧报价回复重放（跳过；非报价类重放另由对应幂等不变量覆盖）"
+    },
+    {
+      "check_id": "V11-workshops-always-quote-when-reachable",
+      "ok": true,
+      "detail": "已投递报价请求 4 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []"
+    },
+    {
+      "check_id": "V12-mailing-sqlite-persistent",
+      "ok": true,
+      "detail": "mail.db 包裹 2，已寄出 2，完成单需确认色片 2"
+    },
+    {
+      "check_id": "V13-message-audit-no-handler-errors",
+      "ok": true,
+      "detail": "审计消息 77 条（send 39）；处理器错误 0"
+    }
+  ],
+  "transcript": [
+    "[t=  0] 演员表：甲=蓝 2 元(1片)；丁=白 2 元(1片)；乙=白 8 元；丙=蓝 3 元但起订 2 片(门槛排除)",
+    "[t=  5] 价格逆转已发生：甲蓝 2→8；乙白 8→2（均晚于报价 4 的共同锁定时刻）",
+    "[t=  5] 邮政模拟确认实际寄出：parcel-app-quote4-blue（蓝）",
+    "[t=  5] 邮政模拟确认实际寄出：parcel-app-quote4-white（白）"
+  ],
+  "orders": {
+    "app-quote4": {
+      "status": "COMPLETED",
+      "conclusion": "completed",
+      "total": 4
+    }
+  }
+}

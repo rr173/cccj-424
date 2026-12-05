@@ -1,0 +1,365 @@
+{
+  "recall_id": "R-GLAZE-2026-001",
+  "customer_directory": {
+    "cust-wang": "王秀兰",
+    "cust-chen": "陈静",
+    "cust-sun": "孙磊",
+    "cust-zhao": "赵敏"
+  },
+  "processing_with_outage": {
+    "disposition_state": "processing",
+    "processing_reasons": [
+      "召回范围 v2 尚未获得寄出端同步确认（sync_state=pending）；寄出端闸门可能未更新，处置对账处理中"
+    ],
+    "summary": {
+      "affected_pieces": 3,
+      "sent_notify": 1,
+      "intercepted": 2,
+      "untraced_parcels": 0
+    },
+    "sent_notify": [
+      {
+        "parcel_id": "parcel-app-r6-sent-blue",
+        "order_id": "app-r6-sent",
+        "color": "blue",
+        "customer": {
+          "id": "cust-wang",
+          "name": "王秀兰"
+        },
+        "workshop": {
+          "ws_addr": "ws_jia",
+          "ws_id": "jia",
+          "name": "甲"
+        },
+        "glaze_batch_key": "jia::G-JIA-RAW",
+        "related_batches": [
+          "jia::G-JIA-RAW"
+        ],
+        "mail_status": "sent",
+        "recall_hold": null
+      }
+    ],
+    "intercepted": [
+      {
+        "parcel_id": "parcel-app-r6-block-blue",
+        "order_id": "app-r6-block",
+        "color": "blue",
+        "customer": {
+          "id": "cust-chen",
+          "name": "陈静"
+        },
+        "workshop": {
+          "ws_addr": "ws_bing",
+          "ws_id": "bing",
+          "name": "丙"
+        },
+        "glaze_batch_key": "bing::G-BLEND-MIX",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-MIX"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      },
+      {
+        "parcel_id": "parcel-app-r6-block-white",
+        "order_id": "app-r6-block",
+        "color": "white",
+        "customer": {
+          "id": "cust-chen",
+          "name": "陈静"
+        },
+        "workshop": {
+          "ws_addr": "ws_ding",
+          "ws_id": "ding",
+          "name": "丁"
+        },
+        "glaze_batch_key": "ding::G-DING-REPACK",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-MIX",
+          "ding::G-DING-REPACK"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      }
+    ]
+  },
+  "processing_with_inflight": {
+    "disposition_state": "processing",
+    "processing_reasons": [
+      "召回范围 v2 尚未获得寄出端同步确认（sync_state=pending）；寄出端闸门可能未更新，处置对账处理中",
+      "1 个受影响色片已在工坊交接但尚未落盘到寄出端，等待送达/通信恢复后入账"
+    ],
+    "summary": {
+      "affected_pieces": 3,
+      "sent_notify": 1,
+      "intercepted": 2,
+      "untraced_parcels": 0
+    },
+    "sent_notify": [
+      {
+        "parcel_id": "parcel-app-r6-sent-blue",
+        "order_id": "app-r6-sent",
+        "color": "blue",
+        "customer": {
+          "id": "cust-wang",
+          "name": "王秀兰"
+        },
+        "workshop": {
+          "ws_addr": "ws_jia",
+          "ws_id": "jia",
+          "name": "甲"
+        },
+        "glaze_batch_key": "jia::G-JIA-RAW",
+        "related_batches": [
+          "jia::G-JIA-RAW"
+        ],
+        "mail_status": "sent",
+        "recall_hold": null
+      }
+    ],
+    "intercepted": [
+      {
+        "parcel_id": "parcel-app-r6-block-blue",
+        "order_id": "app-r6-block",
+        "color": "blue",
+        "customer": {
+          "id": "cust-chen",
+          "name": "陈静"
+        },
+        "workshop": {
+          "ws_addr": "ws_bing",
+          "ws_id": "bing",
+          "name": "丙"
+        },
+        "glaze_batch_key": "bing::G-BLEND-MIX",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-MIX"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      },
+      {
+        "parcel_id": "parcel-app-r6-block-white",
+        "order_id": "app-r6-block",
+        "color": "white",
+        "customer": {
+          "id": "cust-chen",
+          "name": "陈静"
+        },
+        "workshop": {
+          "ws_addr": "ws_ding",
+          "ws_id": "ding",
+          "name": "丁"
+        },
+        "glaze_batch_key": "ding::G-DING-REPACK",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-MIX",
+          "ding::G-DING-REPACK"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      }
+    ]
+  },
+  "final_report": {
+    "disposition_state": "definite",
+    "processing_reasons": [],
+    "summary": {
+      "affected_pieces": 4,
+      "sent_notify": 1,
+      "intercepted": 3,
+      "untraced_parcels": 0
+    },
+    "sent_notify": [
+      {
+        "parcel_id": "parcel-app-r6-sent-blue",
+        "order_id": "app-r6-sent",
+        "color": "blue",
+        "customer": {
+          "id": "cust-wang",
+          "name": "王秀兰"
+        },
+        "workshop": {
+          "ws_addr": "ws_jia",
+          "ws_id": "jia",
+          "name": "甲"
+        },
+        "glaze_batch_key": "jia::G-JIA-RAW",
+        "related_batches": [
+          "jia::G-JIA-RAW"
+        ],
+        "mail_status": "sent",
+        "recall_hold": null
+      }
+    ],
+    "intercepted": [
+      {
+        "parcel_id": "parcel-app-r6-block-blue",
+        "order_id": "app-r6-block",
+        "color": "blue",
+        "customer": {
+          "id": "cust-chen",
+          "name": "陈静"
+        },
+        "workshop": {
+          "ws_addr": "ws_bing",
+          "ws_id": "bing",
+          "name": "丙"
+        },
+        "glaze_batch_key": "bing::G-BLEND-MIX",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-MIX"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      },
+      {
+        "parcel_id": "parcel-app-r6-block-white",
+        "order_id": "app-r6-block",
+        "color": "white",
+        "customer": {
+          "id": "cust-chen",
+          "name": "陈静"
+        },
+        "workshop": {
+          "ws_addr": "ws_ding",
+          "ws_id": "ding",
+          "name": "丁"
+        },
+        "glaze_batch_key": "ding::G-DING-REPACK",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-MIX",
+          "ding::G-DING-REPACK"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      },
+      {
+        "parcel_id": "parcel-app-r6-late-blue",
+        "order_id": "app-r6-late",
+        "color": "blue",
+        "customer": {
+          "id": "cust-sun",
+          "name": "孙磊"
+        },
+        "workshop": {
+          "ws_addr": "ws_bing",
+          "ws_id": "bing",
+          "name": "丙"
+        },
+        "glaze_batch_key": "bing::G-BLEND-LATE",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-LATE"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      }
+    ]
+  },
+  "final_rendered": "==============================================================================\n釉料批次召回处置结果 · 召回编号 R-GLAZE-2026-001 （已生效，范围版本 v2，结论状态：明确）\n问题批次：工坊 jia / 批号 G-JIA-RAW （原料，键 jia::G-JIA-RAW）\n当前召回范围（问题批 + 任意层衍生，共 4 批）：bing/G-BLEND-LATE（混成）、bing/G-BLEND-MIX（混成）、ding/G-DING-REPACK（分装）、jia/G-JIA-RAW（原料）\n命中色片（去重后）共 4 片：已寄出需通知 1；未寄出已拦截 3；未追溯包裹 0（不推断）\n------------------------------------------------------------------------------\n【已寄出，需通知客户】1 件\n  1. 包裹 parcel-app-r6-sent-blue｜订单 app-r6-sent｜蓝色(blue)｜客户 王秀兰(cust-wang)\n     供货工坊：甲(jia)；色片 jia-blue-1；锁定价 2 元\n     用料批次：jia/G-JIA-RAW（原料）；命中路径：jia/G-JIA-RAW[原料/problem]\n     寄出端落盘状态：sent（sent_tick=2）\n------------------------------------------------------------------------------\n【未寄出，已拦截】3 件\n  1. 包裹 parcel-app-r6-block-blue｜订单 app-r6-block｜蓝色(blue)｜客户 陈静(cust-chen)\n     供货工坊：丙(bing)；色片 bing-blue-1；锁定价 4 元\n     用料批次：bing/G-BLEND-MIX（混成）；命中路径：jia/G-JIA-RAW[原料/problem] ← bing/G-BLEND-MIX[混成/piece_used]\n     寄出端落盘状态：received；召回拦截标记 R-GLAZE-2026-001\n  2. 包裹 parcel-app-r6-block-white｜订单 app-r6-block｜白色(white)｜客户 陈静(cust-chen)\n     供货工坊：丁(ding)；色片 ding-white-2；锁定价 2 元\n     用料批次：ding/G-DING-REPACK（分装）；命中路径：jia/G-JIA-RAW[原料/problem] ← bing/G-BLEND-MIX[混成/derived] ← ding/G-DING-REPACK[分装/piece_used]\n     寄出端落盘状态：received；召回拦截标记 R-GLAZE-2026-001\n  3. 包裹 parcel-app-r6-late-blue｜订单 app-r6-late｜蓝色(blue)｜客户 孙磊(cust-sun)\n     供货工坊：丙(bing)；色片 bing-blue-2；锁定价 4 元\n     用料批次：bing/G-BLEND-LATE（混成）；命中路径：jia/G-JIA-RAW[原料/problem] ← bing/G-BLEND-LATE[混成/piece_used]\n     寄出端落盘状态：received；召回拦截标记 R-GLAZE-2026-001\n==============================================================================",
+  "after_clean_order": {
+    "disposition_state": "definite",
+    "processing_reasons": [],
+    "summary": {
+      "affected_pieces": 4,
+      "sent_notify": 1,
+      "intercepted": 3,
+      "untraced_parcels": 0
+    },
+    "sent_notify": [
+      {
+        "parcel_id": "parcel-app-r6-sent-blue",
+        "order_id": "app-r6-sent",
+        "color": "blue",
+        "customer": {
+          "id": "cust-wang",
+          "name": "王秀兰"
+        },
+        "workshop": {
+          "ws_addr": "ws_jia",
+          "ws_id": "jia",
+          "name": "甲"
+        },
+        "glaze_batch_key": "jia::G-JIA-RAW",
+        "related_batches": [
+          "jia::G-JIA-RAW"
+        ],
+        "mail_status": "sent",
+        "recall_hold": null
+      }
+    ],
+    "intercepted": [
+      {
+        "parcel_id": "parcel-app-r6-block-blue",
+        "order_id": "app-r6-block",
+        "color": "blue",
+        "customer": {
+          "id": "cust-chen",
+          "name": "陈静"
+        },
+        "workshop": {
+          "ws_addr": "ws_bing",
+          "ws_id": "bing",
+          "name": "丙"
+        },
+        "glaze_batch_key": "bing::G-BLEND-MIX",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-MIX"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      },
+      {
+        "parcel_id": "parcel-app-r6-block-white",
+        "order_id": "app-r6-block",
+        "color": "white",
+        "customer": {
+          "id": "cust-chen",
+          "name": "陈静"
+        },
+        "workshop": {
+          "ws_addr": "ws_ding",
+          "ws_id": "ding",
+          "name": "丁"
+        },
+        "glaze_batch_key": "ding::G-DING-REPACK",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-MIX",
+          "ding::G-DING-REPACK"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      },
+      {
+        "parcel_id": "parcel-app-r6-late-blue",
+        "order_id": "app-r6-late",
+        "color": "blue",
+        "customer": {
+          "id": "cust-sun",
+          "name": "孙磊"
+        },
+        "workshop": {
+          "ws_addr": "ws_bing",
+          "ws_id": "bing",
+          "name": "丙"
+        },
+        "glaze_batch_key": "bing::G-BLEND-LATE",
+        "related_batches": [
+          "jia::G-JIA-RAW",
+          "bing::G-BLEND-LATE"
+        ],
+        "mail_status": "received",
+        "recall_hold": "R-GLAZE-2026-001"
+      }
+    ]
+  }
+}

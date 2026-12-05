@@ -1,0 +1,10 @@
+{"color": "white", "kind": "fired_pieces_received", "piece_ids": ["ding-white-fired-WO-03-1", "ding-white-fired-WO-03-2"], "qualified": 2, "recipe_id": "R-LOW", "tick": 9, "work_order_id": "WO-03", "ws": "ding"}
+{"color": "white", "kind": "fired_pieces_received", "piece_ids": ["ding-white-fired-WO-05-1"], "qualified": 1, "recipe_id": "R-LOW", "tick": 9, "work_order_id": "WO-05", "ws": "ding"}
+{"color": "white", "kind": "fired_pieces_received", "piece_ids": ["ding-white-fired-WO-10-1", "ding-white-fired-WO-10-2"], "qualified": 2, "recipe_id": "R-HIGH", "tick": 9, "work_order_id": "WO-10", "ws": "ding"}
+{"color": "white", "kind": "price_changed", "new": 30, "note": "已存在保留的锁定价格不受影响", "old": 2, "tick": 9, "ws": "ding"}
+{"kind": "quote_issued", "order_id": "app-s8-fired-retain", "quotes": [{"available": 8, "color": "white", "price": 30, "quote_id": "q-ding-white-1"}], "round_id": "app-s8-fired-retain-r1", "tick": 9, "ws": "ding"}
+{"color": "white", "kind": "price_changed", "new": 2, "note": "已存在保留的锁定价格不受影响", "old": 30, "tick": 10, "ws": "ding"}
+{"kind": "quote_issued", "order_id": "app-s8-original-trade", "quotes": [{"available": 8, "color": "white", "price": 2, "quote_id": "q-ding-white-2"}], "round_id": "app-s8-original-trade-r1", "tick": 10, "ws": "ding"}
+{"color": "white", "commit_id": "app-s8-original-trade-r1", "created_tick": 10, "expires_tick": 90, "hold_id": "hold-ding-1", "kind": "reserve_committed", "order_id": "app-s8-original-trade", "piece_id": "ding-white-1", "price_locked": 2, "replay": false, "ws": "ding"}
+{"color": "white", "glaze_batch": null, "hold_id": "hold-ding-1", "kind": "piece_handed_to_mailing", "order_id": "app-s8-original-trade", "parcel_id": "parcel-app-s8-original-trade-white", "price_locked": 2, "tick": 10, "ws": "ding"}
+{"color": "white", "kind": "local_sale", "piece_id": "ding-white-3", "tick": 11, "ws_id": "ding"}

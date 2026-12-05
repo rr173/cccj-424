@@ -12,6 +12,9 @@ recall-demo    运行剧本6 召回端到端演示
 settle    工坊货款结算后端操作（ingest/refund/pay/bank-pay/reconcile/query）
 bank      独立银行账户运营（fund/status）
 settlement-demo 运行剧本7 货款结算端到端演示
+firing    共用窑炉烧制调度后端操作（init/advance/recipe-add/kiln-add/order-add/
+          shutdown-add/plan/instructions/open/confirm/query）
+firing-demo 运行剧本8 烧制调度端到端演示
 
 示例
 ----
@@ -19,6 +22,8 @@ settlement-demo 运行剧本7 货款结算端到端演示
     python3 -I -m pottery.cli scenario workshop_settlement
     python3 -I -m pottery.cli settle query --dir runs/demo-<时间戳>/workshop_settlement
     python3 -I -m pottery.cli verify runs/demo-<时间戳>
+    python3 -I -m pottery.cli firing-demo --root /tmp/my-firing
+    python3 -I -m pottery.cli firing query --dir runs/firing-demo-<时间戳>/kiln_scheduling
 """
 from __future__ import annotations
 
@@ -511,6 +516,184 @@ def _cmd_bank_server(args) -> int:
     return serve(args.state_dir)
 
 
+# ================= 共用窑炉烧制调度后端操作入口 =================
+def _firing_backend(d: Path):
+    """打开某运行目录下的烧制调度台账（firing/），时钟从落盘刻度恢复（不倒退）。
+
+    入库 sink 直连该目录下各工坊的 workshop_state.json（复用 WorkshopActor 的
+    幂等 ``receive_fired_pieces``），因此 CLI confirm 与剧本 / actor 走同一
+    套按工单确定性片号的入库逻辑。
+    """
+    from .firing import FiringService
+    from .store import Clock
+    from .bus import Bus
+    from .workshop import WorkshopActor
+
+    st = read_json(d / "firing" / "firing_state.json", default={}) or {}
+    clk = Clock(int(st.get("tick", 0) or 0))
+    svc = FiringService(d / "firing", clk)
+
+    ws_actors: dict = {}
+
+    def sink(req: dict) -> dict:
+        ws_id = req["ws_id"]
+        if ws_id not in ws_actors:
+            wst = read_json(d / f"ws_{ws_id}" / "workshop_state.json", default={}) or {}
+            ws_actors[ws_id] = WorkshopActor(
+                Bus(clk), ws_id, wst.get("name", ws_id),
+                d / f"ws_{ws_id}", clk)
+        return ws_actors[ws_id].receive_fired_pieces(
+            req["order_id"], req["color"], int(req["qualified"]),
+            recipe_id=req.get("recipe_id"),
+            confirmed_tick=req.get("confirmed_tick"))
+
+    svc.attach_inventory_sink(sink)
+    return svc
+
+
+def _parse_result_map(text: str) -> dict:
+    """解析 ``WO-01=2,WO-02=1`` 形式的合格片数映射。"""
+    out: dict = {}
+    for part in (text or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"合格片数项 {part!r} 应为 工单编号=非负整数")
+        oid, val = part.split("=", 1)
+        out[oid.strip()] = int(val.strip())
+    return out
+
+
+def _cmd_firing_demo(args) -> int:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    root = Path(args.root) if args.root else PROJECT_ROOT / "runs" / f"firing-demo-{stamp}"
+    print("=" * 78)
+    print("共用窑炉烧制调度 · 端到端演示（停窑改排 / 旧指令迟到被拒 / 新指令开烧 / "
+          "合格片入库接入既有订样与本地售卖 / 重启恢复）")
+    print(f"运行目录：{root}")
+    print("=" * 78)
+    r = run_scenario("kiln_scheduling", root, verbose=not args.quiet)
+    ok = _print_checks(r.checks, verbose_pass=not args.quiet)
+    s = summarize(r.checks)
+    print(f"\n剧本小结：{s['passed']}/{s['total']} 条校验通过"
+          + ("" if s["failed"] == 0 else f"，失败 {s['failed']}：{s['failed_ids']}"))
+    ledger = r.dir / "firing_ledger.txt"
+    if ledger.exists():
+        print("\n" + ledger.read_text(encoding="utf-8")[:6000])
+    print(f"结构化产物：{r.dir / 'firing_report.json'}、{ledger}")
+    print("后端操作示例：python3 -m pottery.cli firing query "
+          f"--dir {r.dir}")
+    print("总体结论：" + ("\033[32m烧制调度演示全部校验通过\033[0m" if r.ok and ok
+                          else "\033[31m存在未通过项，请查看上方 FAIL 与 report.json\033[0m"))
+    return 0 if r.ok and ok else 1
+
+
+def _cmd_firing(args) -> int:
+    from .firing import FiringError, FiringService
+    try:
+        d = Path(args.dir)
+        svc = _firing_backend(d)
+        cmd = args.firing_cmd
+        if cmd == "init":
+            if args.horizon:
+                svc.configure_horizon(args.horizon)
+            print(f"烧制调度台账已就绪：{d / 'firing'}（生产时段 "
+                  f"[0,{svc.data['horizon']})，当前 t={svc.clock.now()}）")
+            return 0
+        if cmd == "advance":
+            t = svc.advance_time(n=args.n or 0, to=args.to)
+            print(f"逻辑时钟推进至 t={t}（单调不倒退；重启后从落盘 tick 恢复）")
+            return 0
+        if cmd == "recipe-add":
+            rec = svc.add_recipe(args.recipe_id, args.duration)
+            print(f"配方 {args.recipe_id} 烧制时长 {args.duration} 刻度"
+                  f"{' [同内容幂等]' if rec.get('duplicate') else ' 已登记'}")
+            return 0
+        if cmd == "kiln-add":
+            rec = svc.add_kiln(args.kiln_id, args.capacity,
+                               [r.strip() for r in args.recipes.split(",") if r.strip()],
+                               name=args.name)
+            print(f"窑 {args.kiln_id}（{rec['name']}）容量 {args.capacity}，"
+                  f"可烧配方 {rec['recipes']}{' [同配置幂等]' if rec.get('duplicate') else ''}")
+            return 0
+        if cmd == "order-add":
+            wst = read_json(d / f"ws_{args.ws}" / "workshop_state.json", default={}) or {}
+            colors = list((wst.get("color_cards") or {}).keys()) if wst else None
+            rec = svc.add_order(args.order_id, args.ws, args.color, args.recipe,
+                                args.qty, args.earliest, args.deadline,
+                                workshop_colors=colors)
+            print(f"工单 {args.order_id}：工坊 {args.ws} / {args.color} / "
+                  f"配方 {args.recipe} / {args.qty} 片 / "
+                  f"[{args.earliest},{args.deadline}]"
+                  f"{' [同内容幂等]' if rec.get('duplicate') else ' 已受理'}")
+            return 0
+        if cmd == "shutdown-add":
+            rec = svc.register_shutdown(args.kiln, args.start, args.end,
+                                        shutdown_id=args.id)
+            print(f"停窑区间 {rec['shutdown_id']} {args.kiln} [{args.start},{args.end})"
+                  f"{' [同编号同区间幂等]' if rec.get('duplicate') else ' 已登记'}；"
+                  "随后可用 firing plan 改排未开炉工单")
+            return 0
+        if cmd in ("plan", "schedule"):
+            view = svc.replan(reason=args.reason or "cli_plan")
+            plan = view["current_plan"]
+            if args.json:
+                print(json.dumps(view, ensure_ascii=False, indent=2, default=str))
+            else:
+                print(FiringService.render_query(view))
+            return 0
+        if cmd == "instructions":
+            view = svc.plan_view()
+            if args.json:
+                print(json.dumps(list(view["loads"].values()), ensure_ascii=False,
+                                 indent=2, default=str))
+            else:
+                for ld in sorted(view["loads"].values(),
+                                key=lambda l: (l["start_tick"], l["kiln_id"],
+                                               l["instruction_id"])):
+                    print(f"{ld['instruction_id']} {ld['status']:<10} {ld['kiln_id']} "
+                          f"t={ld['start_tick']}->{ld['end_tick']} "
+                          f"{ld['recipe_id']} 工单 {','.join(ld['order_ids'])} "
+                          f"({ld['piece_total']} 片)"
+                          + (f" 作废→{ld.get('superseded_by')}"
+                             if ld["status"] == "superseded" else ""))
+            return 0
+        if cmd == "open":
+            res = svc.open_firing(args.instruction)
+            print(f"开炉指令 {args.instruction}：{res['kiln_id']} t="
+                  f"{res['opened_tick']}→{res['actual_end_tick']}，"
+                  f"工单 {','.join(res['order_ids'])}，{res['piece_total']} 片"
+                  f"{' [重送返回原结果]' if res.get('duplicate') else ' [实际开炉]'}")
+            return 0
+        if cmd == "confirm":
+            results = _parse_result_map(args.result)
+            cf = svc.confirm_load(args.load, results)
+            print(f"炉次 {args.load} 完工确认 {cf['confirm_id']}（t={cf['confirmed_tick']}）"
+                  f"{' [相同结果重提，返回原确认]' if cf.get('duplicate') else ''}：")
+            for oid, q in cf["results"].items():
+                rcpt = cf["receipts"][oid]
+                print(f"  · 工单 {oid}：合格 {q} 片 → 工坊 {rcpt['ws_id']} {rcpt['color']} "
+                      f"入库 {len(rcpt['piece_ids'])} 片 {rcpt['piece_ids']}"
+                      + ("（零合格，不入库）" if q == 0 else ""))
+            return 0
+        if cmd == "query":
+            view = svc.query()
+            if args.json:
+                print(json.dumps(view, ensure_ascii=False, indent=2, default=str))
+            else:
+                print(FiringService.render_query(view))
+            return 0
+        print(f"未知 firing 子命令 {cmd}", file=sys.stderr)
+        return 2
+    except FiringError as exc:
+        print(f"[firing 拒绝] {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print(f"[参数错误] {exc}", file=sys.stderr)
+        return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="pottery",
                                  description="社区陶艺工坊双色订样协调模拟")
@@ -663,6 +846,95 @@ def build_parser() -> argparse.ArgumentParser:
     b_status.add_argument("--dir", required=True)
     b_status.add_argument("--json", action="store_true")
     b_status.set_defaults(func=_cmd_bank)
+
+    p_fdemo = sub.add_parser("firing-demo",
+                             help="运行共用窑炉烧制调度端到端演示（剧本8：停窑改排/"
+                                  "旧指令迟到被拒/新指令开烧/合格片入库接入既有交易）")
+    p_fdemo.add_argument("--root", default=None,
+                         help="运行根目录（默认 runs/firing-demo-时间戳）")
+    p_fdemo.add_argument("--quiet", action="store_true", help="不打印逐条 PASS 与剧本日志")
+    p_fdemo.set_defaults(func=_cmd_firing_demo)
+
+    # ---------- 共用窑炉烧制调度后端操作入口 ----------
+    p_firing = sub.add_parser("firing", help="烧制调度后端操作（对运行目录落盘数据操作）")
+    fsub = p_firing.add_subparsers(dest="firing_cmd", required=True)
+
+    f_init = fsub.add_parser("init", help="初始化 / 打开烧制调度台账（firing/）")
+    f_init.add_argument("--dir", required=True)
+    f_init.add_argument("--horizon", type=int, default=None, help="生产时段刻度数（默认 16）")
+    f_init.set_defaults(func=_cmd_firing)
+
+    f_adv = fsub.add_parser("advance", help="推进逻辑时钟（单调不倒退；CLI 跨进程操作前先对时）")
+    f_adv.add_argument("--dir", required=True)
+    f_adv.add_argument("--n", type=int, default=0, help="前进若干刻度")
+    f_adv.add_argument("--to", type=int, default=None, help="直接推进到某刻度（取 max）")
+    f_adv.set_defaults(func=_cmd_firing)
+
+    f_recipe = fsub.add_parser("recipe-add", help="登记烧制配方（编号 + 固定正整数时长）")
+    f_recipe.add_argument("--dir", required=True)
+    f_recipe.add_argument("--recipe-id", required=True)
+    f_recipe.add_argument("--duration", required=True, type=int)
+    f_recipe.set_defaults(func=_cmd_firing)
+
+    f_kiln = fsub.add_parser("kiln-add", help="登记窑（编号 + 正整数容量 + 可烧配方列表；至多 3 台）")
+    f_kiln.add_argument("--dir", required=True)
+    f_kiln.add_argument("--kiln-id", required=True)
+    f_kiln.add_argument("--capacity", required=True, type=int)
+    f_kiln.add_argument("--recipes", required=True, help="逗号分隔的配方编号，如 R-LOW,R-HIGH")
+    f_kiln.add_argument("--name", default=None)
+    f_kiln.set_defaults(func=_cmd_firing)
+
+    f_order = fsub.add_parser("order-add",
+                              help="工坊提交待烧工单（编号/工坊/已有颜色/配方/正整数片数/"
+                                   "最早开烧/最迟完工）")
+    f_order.add_argument("--dir", required=True)
+    f_order.add_argument("--order-id", required=True)
+    f_order.add_argument("--ws", required=True, help="工坊 id，如 jia")
+    f_order.add_argument("--color", required=True, help="该工坊已有色卡颜色键，如 blue")
+    f_order.add_argument("--recipe", required=True)
+    f_order.add_argument("--qty", required=True, type=int)
+    f_order.add_argument("--earliest", required=True, type=int)
+    f_order.add_argument("--deadline", required=True, type=int)
+    f_order.set_defaults(func=_cmd_firing)
+
+    f_sd = fsub.add_parser("shutdown-add",
+                           help="登记停窑半开区间 [start,end)（与已开炉次重叠则拒绝）")
+    f_sd.add_argument("--dir", required=True)
+    f_sd.add_argument("--kiln", required=True)
+    f_sd.add_argument("--start", required=True, type=int)
+    f_sd.add_argument("--end", required=True, type=int)
+    f_sd.add_argument("--id", default=None, help="停窑编号（缺省自动 SD-###；同号同内容幂等）")
+    f_sd.set_defaults(func=_cmd_firing)
+
+    f_plan = fsub.add_parser("plan", aliases=["schedule"],
+                             help="按当前时钟 / 台账求三级最优排程并对账指令（改排）")
+    f_plan.add_argument("--dir", required=True)
+    f_plan.add_argument("--reason", default="cli_plan")
+    f_plan.add_argument("--json", action="store_true")
+    f_plan.set_defaults(func=_cmd_firing)
+
+    f_inst = fsub.add_parser("instructions", help="列出全部开炉指令及其状态（含作废指向）")
+    f_inst.add_argument("--dir", required=True)
+    f_inst.add_argument("--json", action="store_true")
+    f_inst.set_defaults(func=_cmd_firing)
+
+    f_open = fsub.add_parser("open", help="在指令指定时刻凭指令开炉（重复成功请求返回原结果）")
+    f_open.add_argument("--dir", required=True)
+    f_open.add_argument("--instruction", required=True, help="指令编号，如 FIRE-0005")
+    f_open.set_defaults(func=_cmd_firing)
+
+    f_conf = fsub.add_parser("confirm",
+                             help="按已开炉次一次性确认各工单合格片数（0..qty；相同重提幂等、改报拒绝）并入库")
+    f_conf.add_argument("--dir", required=True)
+    f_conf.add_argument("--load", required=True, help="炉次 / 指令编号，如 FIRE-0001")
+    f_conf.add_argument("--result", required=True,
+                       help="各工单合格数，逗号分隔，如 WO-01=2,WO-02=1")
+    f_conf.set_defaults(func=_cmd_firing)
+
+    f_query = fsub.add_parser("query", help="查询窑 / 配方 / 停窑 / 工单 / 排程 / 指令 / 确认入库总览")
+    f_query.add_argument("--dir", required=True)
+    f_query.add_argument("--json", action="store_true")
+    f_query.set_defaults(func=_cmd_firing)
     return ap
 
 

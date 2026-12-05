@@ -1,0 +1,9 @@
+{"color": "white", "kind": "fired_pieces_received", "piece_ids": ["yi-white-fired-WO-02-1", "yi-white-fired-WO-02-2"], "qualified": 2, "recipe_id": "R-LOW", "tick": 9, "work_order_id": "WO-02", "ws": "yi"}
+{"color": "white", "kind": "fired_pieces_received", "piece_ids": ["yi-white-fired-WO-09-1"], "qualified": 1, "recipe_id": "R-HIGH", "tick": 9, "work_order_id": "WO-09", "ws": "yi"}
+{"color": "white", "kind": "local_sale", "piece_id": "yi-white-fired-WO-02-1", "tick": 9, "ws_id": "yi"}
+{"color": "white", "kind": "local_sale", "piece_id": "yi-white-1", "tick": 9, "ws_id": "yi"}
+{"color": "white", "kind": "local_sale", "piece_id": "yi-white-2", "tick": 9, "ws_id": "yi"}
+{"kind": "quote_issued", "order_id": "app-s8-fired-retain", "quotes": [{"available": 2, "color": "white", "price": 8, "quote_id": "q-yi-white-1"}], "round_id": "app-s8-fired-retain-r1", "tick": 9, "ws": "yi"}
+{"color": "white", "commit_id": "app-s8-fired-retain-r1", "created_tick": 9, "expires_tick": 89, "hold_id": "hold-yi-1", "kind": "reserve_committed", "order_id": "app-s8-fired-retain", "piece_id": "yi-white-fired-WO-02-2", "price_locked": 8, "replay": false, "ws": "yi"}
+{"color": "white", "glaze_batch": null, "hold_id": "hold-yi-1", "kind": "piece_handed_to_mailing", "order_id": "app-s8-fired-retain", "parcel_id": "parcel-app-s8-fired-retain-white", "price_locked": 8, "tick": 9, "ws": "yi"}
+{"kind": "quote_issued", "order_id": "app-s8-original-trade", "quotes": [{"available": 1, "color": "white", "price": 8, "quote_id": "q-yi-white-2"}], "round_id": "app-s8-original-trade-r1", "tick": 10, "ws": "yi"}

@@ -1,0 +1,184 @@
+{
+  "ws_id": "ding",
+  "name": "丁",
+  "price_seq": 0,
+  "quote_seq": 4,
+  "hold_seq": 2,
+  "color_cards": {
+    "white": {
+      "price": 2,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "ding-white-1",
+          "color": "white",
+          "status": "dispatched",
+          "hold_id": "hold-ding-1",
+          "glaze_batch": {
+            "ws_id": "ding",
+            "batch_no": "G-WHITE-CLEAN",
+            "key": "ding::G-WHITE-CLEAN"
+          }
+        },
+        {
+          "piece_id": "ding-white-2",
+          "color": "white",
+          "status": "dispatched",
+          "hold_id": "hold-ding-2",
+          "glaze_batch": {
+            "ws_id": "ding",
+            "batch_no": "G-DING-REPACK",
+            "key": "ding::G-DING-REPACK"
+          }
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-ding-1": {
+      "hold_id": "hold-ding-1",
+      "idem_key": "app-r6-sent-r1:white",
+      "order_id": "app-r6-sent",
+      "round_id": "app-r6-sent-r1",
+      "round_no": 1,
+      "commit_id": "app-r6-sent-r1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "piece_id": "ding-white-1",
+      "quote_id": "q-ding-white-1",
+      "price_locked": 2,
+      "status": "consumed",
+      "created_tick": 0,
+      "expires_tick": 80,
+      "released_tick": null,
+      "consumed_tick": 0,
+      "parcel": {
+        "parcel_id": "parcel-app-r6-sent-white",
+        "order_id": "app-r6-sent",
+        "color": "white",
+        "ws_addr": "ws_ding",
+        "ws_id": "ding",
+        "ws_name": "丁",
+        "piece_id": "ding-white-1",
+        "hold_id": "hold-ding-1",
+        "price_locked": 2,
+        "glaze_batch": {
+          "ws_id": "ding",
+          "batch_no": "G-WHITE-CLEAN",
+          "key": "ding::G-WHITE-CLEAN"
+        },
+        "created_tick": 0
+      }
+    },
+    "hold-ding-2": {
+      "hold_id": "hold-ding-2",
+      "idem_key": "app-r6-block-r1:white",
+      "order_id": "app-r6-block",
+      "round_id": "app-r6-block-r1",
+      "round_no": 1,
+      "commit_id": "app-r6-block-r1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "piece_id": "ding-white-2",
+      "quote_id": "q-ding-white-2",
+      "price_locked": 2,
+      "status": "consumed",
+      "created_tick": 5,
+      "expires_tick": 85,
+      "released_tick": null,
+      "consumed_tick": 5,
+      "parcel": {
+        "parcel_id": "parcel-app-r6-block-white",
+        "order_id": "app-r6-block",
+        "color": "white",
+        "ws_addr": "ws_ding",
+        "ws_id": "ding",
+        "ws_name": "丁",
+        "piece_id": "ding-white-2",
+        "hold_id": "hold-ding-2",
+        "price_locked": 2,
+        "glaze_batch": {
+          "ws_id": "ding",
+          "batch_no": "G-DING-REPACK",
+          "key": "ding::G-DING-REPACK"
+        },
+        "created_tick": 5
+      }
+    }
+  },
+  "idem_index": {
+    "app-r6-sent-r1:white": "hold-ding-1",
+    "app-r6-block-r1:white": "hold-ding-2"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-ding-white-1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 2,
+      "round_id": "app-r6-sent-r1",
+      "order_id": "app-r6-sent",
+      "tick": 0
+    },
+    {
+      "quote_id": "q-ding-white-2",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-r6-block-r1",
+      "order_id": "app-r6-block",
+      "tick": 5
+    },
+    {
+      "quote_id": "q-ding-white-3",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 0,
+      "round_id": "app-r6-late-r1",
+      "order_id": "app-r6-late",
+      "tick": 12
+    },
+    {
+      "quote_id": "q-ding-white-4",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 0,
+      "round_id": "app-r6-clean-r1",
+      "order_id": "app-r6-clean",
+      "tick": 12
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "white",
+      "old": null,
+      "new": 2,
+      "source": "setup"
+    }
+  ]
+}

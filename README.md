@@ -1,4 +1,4 @@
-# 社区陶艺工坊 · 双色订样协调模拟
+# 社区陶艺工坊 · 双色订样协调模拟（含共用窑炉烧制调度）
 
 多家社区陶艺工坊各自维护**本地成品色卡与价格**，互不共享数据库。一个订样申请
 指定两种颜色（本模拟为 `蓝 blue` 与 `白 white`），任意工坊可供其中一色、允许
@@ -7,14 +7,36 @@
 接收端确认两份色片都实际寄出后才能对客户完成。
 
 本仓库是一个**纯 Python 标准库、可确定性复现、自带不变量校验**的完整模拟
-系统：8 个剧本、36 个自动化测试；`demo` 一次运行共执行 **250 条检查**
-（剧本专属 `S0-*…S7-*` 断言 + 基于落盘产物的 `V01–V20` 不变量），全部
+系统：9 个剧本、53 个自动化测试；`demo` 一次运行共执行 **302 条检查**
+（剧本专属 `S0-*…S8-*` 断言 + 基于落盘产物的 `V01–V23` 不变量），全部
 通过（退出码 0）；独立 `verify` 子命令可对历史运行复算落盘不变量
-（8 个剧本目录的纯落盘校验合计 165 条，其中剧本7 结算/银行 V17–V20 共
-43 条）。`./run_demo.sh` 一键复现；`./run_recall_demo.sh` 单独复现釉料
-批次召回演示；`./run_settlement_demo.sh` 单独复现工坊货款结算演示。
+（剧本8 烧制调度含 V21 炉次合法性 / V22 优化器从快照独立复算 / V23 确认
+入库守恒）。`./run_demo.sh` 一键复现；`./run_firing_demo.sh` 单独复现
+共用窑炉烧制调度演示；`./run_recall_demo.sh` 单独复现釉料批次召回演示；
+`./run_settlement_demo.sh` 单独复现工坊货款结算演示。
 
-> **新增：工坊货款结算服务**（`pottery/settlement.py` + `pottery/bank.py`
+> **新增：共用窑炉烧制调度服务**（`pottery/firing.py` +
+> `pottery/firing_scenario.py` + 剧本8 `kiln_scheduling`）。多家工坊共用
+> 至多 3 台窑、16 个整数刻度、12 张尚未开炉工单；窑有容量与可烧配方、
+> 配方有固定时长、停窑为半开区间 `[起,止)`（首端计入、末端不计，最迟
+> 完工允许恰好到期）。工单记录唯一编号 / 工坊 / 该工坊已有颜色 / 配方 /
+> 正整数片数 / 最早开烧 / 最迟完工；同一工单整批同炉，同炉可合烧不同工坊
+> 的同配方工单，合计不超容量且烧制区间不与同窑炉次 / 停窑重叠。优化器按
+> 「按期片数最多 → 这些工单完工时刻之和最小 → 按 `(开炉时刻,窑编号,排序
+> 工单列表)` 的炉次序列字典序最小」精确求解（扫描序分支限界 DFS，
+> 12 单 / 3 窑 / 16 刻毫秒级；与无剪枝暴力参照及记忆化 DP 随机差分一致）。
+> 调度员可登记停窑并改排未开炉工单；停窑与**已开炉次**重叠一律拒绝；
+> 指令按排程版本对账——完全未变炉次复用原指令，改期 / 改窑 / 改组合 /
+> 撤下的旧指令永久失效，迟到重放也不能开炉；开炉须在指定时刻、一次开炉
+> 仅一次、成功重送返回原结果；烧制满时长后按炉一次性确认各工单合格数
+> （0..qty，同结果幂等、改报冲突），合格品以确定性片号
+> `<ws>-<color>-fired-<工单>-<k>` 进入所属工坊真实色卡（工坊侧再幂等），
+> 确认 / 入库重送 / 重启均不重复增加可售库存；新片复用既有定价与本地顾客 /
+> 订样流程，无用料登记即 `glaze_batch` 为空、沿用未追溯规则。后端入口
+> `python3 -m pottery.cli firing ...` 与 `firing-demo`，一键脚本
+> `./run_firing_demo.sh`。详见 [第 10 节](#10-共用窑炉烧制调度服务新增)。
+
+> **既有：工坊货款结算服务**（`pottery/settlement.py` + `pottery/bank.py`
 > + 剧本7 `workshop_settlement`）。结算服务以**独立寄出端 SQLite 中
 > `status=sent` 的包裹原锁定价**逐包裹确认收入（每包裹一次、永不改写；
 > 召回未寄的同单兄弟片不影响已寄片收入）；客服退款按编号+原包裹+正整数
@@ -75,6 +97,10 @@
 | 结算拿结果后按原分配顺序定各包裹实际到账，未到账部分重新可抵扣/下次付款；新退款可在结果未明期间登记且不改写在途安排；已到账历史不因退款改写 | `apply_bank_result` 严格按 `allocations` 原序把 `paid` 拆到包裹（顺序内 min），增 `arrived`、释放全部 `reserved`，再跑抵扣收敛；已 `settled` 的付款重复结果幂等、异结果拒绝；抵扣池排除 `arrived/reserved` | `S7-12/14/15`；`test_bank_partial_result_split_and_reconcile_and_duplicate`、`test_refund_carries_when_revenue_reserved...`；`V18` |
 | 结算与银行可分别重启；回执丢失/延迟/重复；重送同付款号得原安排与最终结果（未明显示在途），不因余额变化再次付款；恢复后对账完成；查询展示完整明细 | 两者独立目录/存储，World 提供 `crash_restart_settlement/bank`；总线 `bank_pay(_reply)/bank_query(_reply)` 可阻断/重放；`SettlementActor` 幂等应用回执，`reconcile_via_bus` 与 CLI `settle reconcile` 直读 bank.db 补落；`workshop_view`/`render_workshop`/`settle query --json` 逐包裹五额+退款+付款原安排/到账分配 | `S7-10/11/13/14/15/21/23`；`test_settlement_and_bank_restart_preserve_ledger`；`tests/test_settlement.py::test_cli_settle_query...` |
 | 召回不改原订单承诺与锁定价；被拦截片不算已寄出、未发齐订单不完成 | 新增终态 `RECALL_INTERCEPTED`（`model.OrderStatus`）；`_recall_intercept_order` 保留 `promise.total` 与各行锁价、发 `conclusion_recall_intercepted`；完成仍严格要求两包裹 `sent`；`V16` 断言拦截单不得 COMPLETED | `S6-17/23/30`；`V01/V15/V16` |
+| 多工坊共用窑炉：工单字段、整批同炉、同配方合烧、容量 / 半开区间 / 时长约束；至多 3 窑 / 16 刻度 / 12 未开炉工单 | `firing.py::FiringService.add_order/add_kiln/add_recipe` 与 `optimize_schedule`；区间 `[start,end)` 位掩码与 `half_open_overlap`；`MAX_KILNS/MAX_PENDING_ORDERS/DEFAULT_HORIZON` 常量与校验 | 剧本8 `S8-01/04/11`；`tests/test_firing.py::OptimizerTests`；`V21` |
+| 排程三级最优（按期片数→完工和→`(开炉时刻,窑编号,排序工单)` 序列字典序），已开炉固定、时间推进后只排尚能开烧时段 | 扫描序分支限界 DFS + 安全剪枝；`replan` 以 `now` 为槽位下界、已开炉次作固定占用；`Clock` 单调；`current_plan.recompute_input` 供独立复算 | `S8-02/03/11`；40 组随机暴力差分；`V22` |
+| 停窑登记与改排；与已开炉重叠拒绝；旧指令改期/改窑/改组合/撤下后迟到不能开炉，未变炉次沿用原指令；开炉指定时刻、一次一次、重送查原结果；交错可按受理顺序解释 | 指令 `load_key` 对账复用 / `superseded` + `superseded_by`；`register_shutdown` 重叠检测；`open_firing` 状态机与幂等；`FiringActor` 总线 `firing_open_request/_reply`；审计 seq+tick | `S8-05…S8-16`；`test_firing` 生命周期用例；`messages.jsonl` blocked/deliver 审计 |
+| 烧后按炉确认合格数（0..qty）；同结果幂等、改报拒绝；仅确认合格品入库、按工单可查；确认/入库重送/重启不重复增库存；新片走现有定价售卖与订样、无用料按未追溯；重启后可查开炉/完工/入库，原有色片照常交易 | `confirm_load` + `ConfirmationConflict`；`WorkshopActor.receive_fired_pieces` 确定性片号 + 按 `work_order_id` 幂等；`World.crash_restart_firing/workshop`；剧本8 两张衔接订样单与本地售卖；`V23` 守恒 | `S8-17…S8-27`；`test_firing::FiringServiceTests/FiringScenarioTests`；`firing_report.json`/`firing_ledger.txt` |
 
 ### 关于“报价 4”的两种时间结构（关键设计判断）
 
@@ -203,6 +229,7 @@
 | `partition_recovery` | 工坊链路全断、报价超时重试、恢复后重询价、idem_key 重复提交 | 12 条 blocked 审计；恢复后第 4 轮锁定 4 元完成；重复提交命中同一申请 |
 | `glaze_recall` | **釉料批次召回全套**：跨工坊原料→混批→二层分装来源图、片绑定随包裹带出；包裹 A 确认已落盘但回执丢失；包裹 B 确认请求延迟到召回生效后被闸门拒绝；断链期间晚登记衍生批+晚到订单显示处理中，恢复重同步+协调器重启补投后明确；寄出端重启闸门仍在；干净订单召回期间照常完成；客户召回通知 outbox | 32 条 `S6-*` + 37 条落盘不变量全过；最终清单 **1 件已寄出需通知（王秀兰/甲蓝/问题批）+ 3 件未寄出已拦截（陈静混批蓝、陈静二层分装白、孙磊晚衍生蓝）**；产物 `recall_report.json` |
 | `workshop_settlement` | **工坊货款结算全套**：甲蓝三笔真实寄出收入（10/10/8，含改价 10→8→99 免疫）与丁白四笔 1 元；银行注资后 **P1(上限12) 按 FIFO 分配 R1=10+R2=2、P2(上限10) 分配 R2=8，两笔在途并存且池满**；零余额第三笔付款被拒；**在途期间登记退款 RF=10（指定 R2）全额结转**；退款幂等/冲突/超额/非法纪律；**P1 银行部分出款 9/12 且回执被阻断丢失**，银行重启结果仍在、重送不二次扣款；P2 部分出款 7/8 正常回执，短款 1 先抵扣；**结算重启**后总线对账补应用 P1（按原序 R1→9/R2→0），收敛后退款尚欠 6；重复回执/重复应用幂等；**O7-3 新收入 R3=8 入账继续抵扣 6 清欠**；O7-4 召回对照（蓝片拦截无收入、同单丁白已寄计 1）；丁 PAY-DING-1 全额 3 到账；银行资金守恒 26 注资=19 出款+7 余额 | 24 条 `S7-*` + 43 条落盘不变量（含 V17–V20）全过；产物 `settlement_report.json`（阶段快照）与 `settlement_ledger.txt`（中文核对单）；`./run_settlement_demo.sh` 一键复现 |
+| `kiln_scheduling` | **共用窑炉烧制调度全套**：5 工坊 / 2 配方（时长 3、5）/ 3 窑（容量 6/8/4）/ 10 工单在 t=0 提交，三级最优初始排程 4 炉（16 片全排入、完工和 48、字典序最小）；**FIRE-0001（K2[0,3)，甲+乙+丁 8 片合烧）t=0 已开烧**；t=1 登记 K2[1,2) 停窑因与已开炉重叠被拒，改登记 **K3[1,4) 停窑**（压未开炉的 FIRE-0002）；改排 rev2 中 **FIRE-0003 完全未变复用原指令**，FIRE-0002（改窑 K3→K2）与 FIRE-0004（组合被合并）双双作废、四张高温工单合并为 **FIRE-0005（K2[3,8)，6 片）**；t=2 准时开 FIRE-0003，**先发的旧指令 FIRE-0002 请求迟到投递被 `InstructionStale` 拒绝**；烧制服务重启后 t=3 经总线开 FIRE-0005，**首次回执链路阻断丢失、重送返回原结果（duplicate）**，直接重送同查原结果；t=9 三炉烧满后按炉确认合格矩阵（WO-04 零合格、WO-02 三片只合格 2 等），**仅 14 片合格品入库**（甲3/乙3/丙1/丁5/戊2）；烧制服务与甲/乙/丁工坊分别重启后重复确认返回原确认、WO-01 入库重送不增片；**新乙白被本地顾客买走**（已售片不可再售）；清竞争库存+丁白临时 2→30 后，订样单 `app-s8-fired-retain` 实际保留两片**新烧制**片（甲 `jia-blue-fired-WO-01-1`@10 + 乙 `yi-white-fired-WO-02-2`@8=18）寄出 COMPLETED（包裹无 glaze_batch=未追溯）；丁白改回 2 后第二单 `app-s8-original-trade` 保留**原有** `ding-white-1`@2 + 新甲 `jia-blue-fired-WO-01-2`@10=12 完成，本地再买走原有 `ding-white-3` | 28 条 `S8-*` + 24 条落盘不变量（含新增 V21–V23）全过（剧本合计 52 检查）；产物 `firing_report.json`（阶段快照+规定节点）与 `firing_ledger.txt`（中文调度核对单）；`./run_firing_demo.sh` 一键复现 |
 
 每个剧本目录包含：
 
@@ -239,8 +266,12 @@ runs/demo-<时间戳>/<剧本名>/
 环境：Python 3.11（仅标准库；无需联网、无需第三方依赖）。
 
 ```bash
-# 一键：8 个剧本 + 全部不变量校验，产物在 runs/demo-<时间戳>/
+# 一键：9 个剧本 + 全部不变量校验，产物在 runs/demo-<时间戳>/
 ./run_demo.sh
+
+# 只跑共用窑炉烧制调度演示（剧本8：停窑改排/旧指令迟到被拒/新指令开烧/合格片入库）
+./run_firing_demo.sh
+python3 demo.py firing-demo --root /tmp/my-firing
 
 # 只跑釉料批次召回演示（剧本6），并在结尾打印完整中文处置清单
 ./run_recall_demo.sh
@@ -255,16 +286,19 @@ python3 demo.py demo
 python3 -m pottery.cli demo --root /tmp/myrun --only reversal_trap
 python3 -m pottery.cli demo --only glaze_recall   # 只跑召回剧本
 python3 -m pottery.cli demo --only workshop_settlement  # 只跑结算剧本
+python3 -m pottery.cli demo --only kiln_scheduling  # 只跑烧制调度剧本
 
 # 只跑一个剧本
 python3 -m pottery.cli scenario overlap_quote4_literal
 python3 -m pottery.cli scenario glaze_recall
 python3 -m pottery.cli scenario workshop_settlement
+python3 -m pottery.cli scenario kiln_scheduling
 
 # 对已有运行目录重做落盘校验（剧本目录或含 summary.json 的运行根均可）
 python3 demo.py verify runs/demo-<时间戳>
 
-# 自动化测试（36 个，含独立进程寄出端/银行持久化 + 召回闸门跨重启 + 结算全链路）
+# 自动化测试（53 个，含独立进程寄出端/银行持久化 + 召回闸门跨重启 +
+# 结算全链路 + 烧制优化器差分/指令幂等/剧本8 端到端与 CLI）
 ./run_tests.sh
 python3 -m unittest discover -s tests -v
 python3 -I -m unittest discover -s tests      # 隔离模式同样通过
@@ -359,6 +393,53 @@ python3 -m pottery.cli settle query --dir "$D" --json
 银行核心在 `pottery/bank.py::BankService`，独立进程入口
 `python3 -m pottery.bank_stdio --state-dir <dir>`。
 
+### 共用窑炉烧制调度后端操作入口（`python3 -m pottery.cli firing ...`）
+
+对任意已跑出剧本8 的目录（或全新目录）执行；烧制台账在 `<D>/firing/`
+（`firing_state.json` 原子快照 + `firing_events.jsonl`），CLI 时钟从落盘
+`tick` 恢复且只进不退；`confirm` 的入库 sink 直连 `<D>/ws_<工坊>/` 色卡，
+与剧本 / actor 同一套按工单幂等的片号规则：
+
+```bash
+D=runs/firing-demo-<时间戳>/kiln_scheduling
+# 0) 一键演示（内部跑剧本8 并打印中文核对单）
+python3 demo.py firing-demo --root /tmp/my-firing
+# 1) 配置：配方（固定时长）→ 窑（容量 + 可烧配方；至多 3 台）
+python3 -m pottery.cli firing init --dir "$D" --horizon 16
+python3 -m pottery.cli firing recipe-add --dir "$D" --recipe-id R-LOW --duration 3
+python3 -m pottery.cli firing kiln-add --dir "$D" --kiln-id K1 --capacity 6 \
+  --recipes R-LOW --name 一号窑
+# 2) 工坊提交待烧工单（颜色须是 ws_<id> 现有色卡；至多 12 张未开炉）
+python3 -m pottery.cli firing order-add --dir "$D" --order-id WO-01 \
+  --ws jia --color blue --recipe R-LOW --qty 2 --earliest 0 --deadline 12
+# 3) 登记停窑半开区间 [start,end)（与已开炉次重叠 → 退出码 2 拒绝），随后改排
+python3 -m pottery.cli firing shutdown-add --dir "$D" --kiln K3 --start 1 --end 4 \
+  --id SD-8-K3-MAIN
+python3 -m pottery.cli firing plan --dir "$D"                 # 中文排程总览
+python3 -m pottery.cli firing plan --dir "$D" --json          # 含 recompute_input
+python3 -m pottery.cli firing instructions --dir "$D"          # 指令状态/作废指向
+# 4) 对时到指令指定刻度后凭指令开炉（重复成功请求返回原结果）
+python3 -m pottery.cli firing advance --dir "$D" --to 3
+python3 -m pottery.cli firing open --dir "$D" --instruction FIRE-0005
+# 5) 烧满时长后按炉一次性确认各工单合格数（0..qty；相同重提幂等、改报 rc=2）
+python3 -m pottery.cli firing confirm --dir "$D" --load FIRE-0001 \
+  --result WO-01=2,WO-02=2,WO-03=2,WO-05=1
+# 6) 查询窑/配方/停窑/工单/排程/指令/确认入库全量视图
+python3 -m pottery.cli firing query --dir "$D"
+python3 -m pottery.cli firing query --dir "$D" --json
+```
+
+作为库使用时参考 `pottery/firing_scenario.py`：`World(root,
+"kiln_scheduling", cast=FIRING_CAST)` 已装配 `FiringActor`（总线地址
+`firing`，处理 `firing_open_request/_reply`）与入库 sink；常用入口
+`w.firing_add_recipe/add_kiln/add_order`（自动校验工坊现有色）、
+`w.firing_shutdown(...)`、`w.firing_plan()`（改排 + 指令对账）、
+`w.firing_open(iid)` / `w.firing_open_via_bus(iid)`、
+`w.firing_confirm(load_id, {wo: q})`、`w.crash_restart_firing()`、
+`w.crash_restart_workshop(ws_id)`；核心算法在
+`pottery/firing.py::FiringService` 与纯函数 `optimize_schedule`
+（与传输无关，CLI/actor/剧本/测试共用）。
+
 ## 6. 校验器检查项（`pottery/verifier.py`，全部基于落盘产物）
 
 - `V01` 每个申请终态且有明确结论；`V15` 客户收到对应终态通知；
@@ -392,9 +473,24 @@ python3 -m pottery.cli settle query --dir "$D" --json
 - `V20` 收入/退款/付款共用的受理序号全局唯一；登记/受理/抵扣/落账审计
   事件齐全；消息审计无处理器异常（非报价类重放的幂等由 V18/V19 与
   `S7-15` 覆盖，`V09` 只针对旧报价回复重放）。
+- `V21`（烧制台账存在且登记了窑/工单时）当前全部有效炉次（issued/opened）
+  物理合法：窑与配方存在且窑可烧该配方、炉次时长等于配方时长、合计片数
+  ≤ 窑容量、每工单同配方且满足 `earliest ≤ start` 与 `end ≤ deadline`
+  （到期恰好允许）、区间在生产时段内；与所有停窑区间及同窑其他有效炉次
+  半开不重叠；每张工单至多属于一个有效炉次；已开炉次的
+  `open_result.opened_tick` 与实际开烧一致。
+- `V22` 最后一版排程的 `recompute_input` 快照可独立重跑 `optimize_schedule`，
+  片数 / 完工和 / 字典序序列与落盘 `current_plan` 完全一致；`plan.instruction_ids`
+  中的指令均存在且 `load_key` 属于本版 `load_keys`（未变复用 / 改排作废
+  对账）。
+- `V23` 确认 / 入库守恒：每份确认的结果覆盖炉次全部工单且合格数在
+  `[0,工单片数]`；确认合格合计 = 各工坊 `workshop_state.json` 中按
+  `work_order_id` 溯源的新片数，片号与入库回执一致、工坊内无重复片号；
+  `firing_opened` 审计条数 = 已开炉指令数、`load_confirmed` 审计条数 =
+  确认单数（重复开炉 / 重复确认不落新账）。
 
-剧本专属断言以 `S0-* … S7-*` 编号写入各 `report.json`（剧本6 共 32 条
-`S6-*`，剧本7 共 24 条 `S7-*`）。
+剧本专属断言以 `S0-* … S8-*` 编号写入各 `report.json`（剧本6 共 32 条
+`S6-*`，剧本7 共 24 条 `S7-*`，剧本8 共 28 条 `S8-*`）。
 
 ## 7. 边界与说明
 
@@ -676,3 +772,149 @@ CLI `settle query --dir <D> [--ws <id>] [--json]` 输出该视图，
 测试方法（领域规则、交错链路、重启持久化、CLI、银行 stdio 子进程）。
 运行 `./run_settlement_demo.sh` 或 `python3 demo.py settlement-demo`
 可复现并在结尾打印完整中文核对单。
+
+---
+
+## 10. 共用窑炉烧制调度服务（新增）
+
+`pottery/firing.py` 是与传输无关的调度台账核心（`FiringService` + 纯函数
+`optimize_schedule` + 总线 actor `FiringActor`），`pottery/firing_scenario.py`
+是剧本8 `kiln_scheduling`；它在不改动既有订样协议的前提下，把“待烧色片”
+的生产调度与“烧后合格品回库交易”接成一条闭环。状态独立落在
+`<剧本目录>/firing/firing_state.json`（原子快照）+ `firing_events.jsonl`
+（逐条受理审计，带全局单调 `seq` 与逻辑 tick）。
+
+### 10.1 领域模型与硬约束
+
+- **时间**：整数刻度；一次模拟的固定生产时段为 `[0, horizon)`，默认
+  `horizon=16`（即十六个刻度位置 0..15）。所有区间一律半开
+  `[start, end)`：**首端计入、末端不计**；工单 `deadline` 是“最迟完工
+  时刻”，允许 `start + duration == deadline`（恰好到期）。
+- **配方 `recipes`**：`recipe_id → duration`（固定正整数时长）。
+- **窑 `kilns`**：`kiln_id → {capacity, recipes[]}`；至多登记
+  `MAX_KILNS=3` 台，超出抛 `KilnLimitError`；窑只能烧其 `recipes` 内配方，
+  炉次合计片数（按工单 `qty` 求和）≤ `capacity`。
+- **工单 `orders`**：`order_id` 唯一，记录 `ws_id`、`color`（必须是该工坊
+  色卡已有颜色；剧本 / CLI 分别从活工坊与 `ws_<id>/workshop_state.json`
+  取色卡快照传入 `workshop_colors` 校验）、`recipe_id`、正整数 `qty`、
+  `earliest`、`deadline`，以及提交时的 `workshop_colors` 快照。尚未开炉
+  （状态 `pending/scheduled`）的工单至多 `MAX_PENDING_ORDERS=12` 张。
+  同号同内容重提幂等返回原单；同号异内容抛 `OrderIdConflict`（拒绝不占
+  序号）。
+- **炉次 / 指令 `loads`**：一次排程产出的每个炉次就是一条开炉指令
+  `FIRE-####`，字段含 `kiln_id/recipe_id/duration/start_tick/end_tick/
+  order_ids（排序）/piece_total/load_key/status`。同一工单必须整批同炉；
+  同一炉可合烧不同工坊但**同配方**的工单。
+- **停窑 `shutdowns`**：`sd_id → {kiln_id,start,end}`；登记时与该窑所有
+  **已开炉次**的实际烧制区间做半开重叠检测，重叠即抛
+  `ShutdownOverlapsFiredLoad` 并落 `shutdown_rejected` 审计、不写台账。
+  与未开炉计划重叠是允许的——那正是改排的输入。
+
+### 10.2 三级优化目标与精确算法
+
+`replan()` 以当前时钟 `now`、全部窑 / 配方 / 停窑、已开炉次（成员、窑、
+**实际开烧时刻**固定为硬占用）和所有未开炉工单为输入调用
+`optimize_schedule`，目标严格按题面字典序：
+
+1. **按期排入的色片总数最大**：`Σ 被排工单 qty`（片数，不是工单数）；
+2. **这些工单的完工时刻之和最小**：合炉工单在同一 `end = start + duration`
+   完工，贡献 `len(order_ids) * end`（每张工单计一次，与片数无关）；
+3. **炉次序列字典序最小**：炉次先按 `(start_tick, kiln_id)` 排序，每个
+   炉次的比较键为 `(start_tick, kiln_id, tuple(sorted(order_ids)))`，
+   序列按 Python 元组 / 列表字典序比较（短前缀更小）。
+
+算法是**扫描序分支限界 DFS**：外层遍历刻度 `t`（只排 `t >= now`），内层
+按窑编号遍历槽位 `(t,k)`，每槽决定“不开炉”或枚举该窑可烧配方的工单
+非空子集作为炉次动作（容量 / `t ≥ max earliest` / `t+d ≤ min deadline` /
+不与停窑和已开炉位掩码重叠）；DFS 维护已选炉次键序列（扫描序即裁决序，
+故已选键构成最终序列前缀）、累计片数与完工和、各窑 `busy_until`。
+全局 incumbent 用完整三级键比较；剪枝使用安全的片数上界、完工和下界，
+以及仅在数值目标至多打平 incumbent 时启用的**前缀字典序剪枝**
+（前缀已在首个差异处更大 / incumbent 是其真前缀则子树不可能更优）。
+分支按 `(-片数, 完工贡献, 字典序键)` 排序以尽早取得强 incumbent。
+规模上限下实测：12 单全宽松对抗例约 4.3 s（2.9 万节点），剧本10 单混合
+约束约 40 ms；`tests/test_firing.py` 另以 40 组随机小实例与无剪枝
+集合装载暴力参照差分、并与记忆化 DP 互验，结果零分歧。每次排程还在
+`current_plan.recompute_input` 存下完整输入快照，供 `V22` 从落盘独立
+复算。
+
+### 10.3 指令身份对账与开炉协议
+
+- 每次 `replan` 递增 `plan_rev` 并求新最优序列；把新炉次的规范化键
+  `load_key = kiln|start|duration|sorted(orders)` 与当前 `issued` 指令
+  对账：**键完全相同的炉次复用原 `FIRE-####` 指令**（`plan_rev` 更新，
+  发送历史 / 指令编号不变，“完全未变的炉次可继续使用原指令”）；新键发
+  新指令；不在新序列中的旧 `issued` 指令置 `superseded`，并尽量按工单
+  集合血缘填 `superseded_by`（先精确匹配工单集，再按交集）。
+- 开炉 `open_firing(iid)`：
+  - `opened` 且有 `open_result` → 返回原结果并带 `duplicate=True`
+    （**一次开炉只发生一次；成功指令的重送能查到原结果**）；
+  - `superseded/withdrawn` → 落 `open_rejected_stale` 审计并抛
+    `InstructionStale`；总线 actor 把它翻译成 `firing_open_reply
+    {ok:False, reason:"InstructionStale"}`；
+  - `issued` 但 `clock.now() != start_tick` → `WrongOpenTick`
+    （开炉必须在指令指定时刻执行）；
+  - 成功则置 `opened`，记录 `opened_tick = actual_start_tick = now`、
+    `actual_end_tick = now + duration`（**每炉从实际开炉起占窑满一个
+    配方时长**），工单迁 `firing`，落 `firing_opened` 审计。
+- **交错受理顺序**：所有状态变更都是单线程同步的服务调用，每条审计带
+  单调 `seq` 与 tick；总线 `pump_one` 逐条投递。停窑登记 / 改排与开炉
+  请求无论经直连还是总线，都按实际调用 / 投递顺序原子生效——剧本8 用
+  “t=0 把旧 `FIRE-0002` 开炉请求投入队列、t=1 停窑改排、t=2 才投递”
+  证明晚到的旧指令按受理顺序被拒；用“阻断 dispatcher 链路 → 首次回执
+  blocked 丢失 → 解除后重送”证明回执丢失 / 重复下幂等恢复。
+- `World.crash_restart_firing()` 注销 actor、清除发往 `firing` 的在途
+  消息并用同一 `firing/` 目录重建 `FiringActor`（同一 Clock，时间不倒退）；
+  `crash_restart_workshop(ws_id)` 同理重建工坊 actor。
+
+### 10.4 完工确认、合格片入库与既有交易闭环
+
+- `confirm_load(load_id, {order_id: qualified})` 必须一次性覆盖炉次全部
+  工单；`qualified` 为整数且 `0 ≤ q ≤ 工单 qty`；且当前 tick ≥
+  `actual_end_tick`（烧满时长）。首确认落 `confirmation`（含
+  `confirm_id=CF-<iid>`、`accepted_seq`、每工单 `receipts`）与
+  `load_confirmed` 审计；**相同结果重提返回原确认（`duplicate=True`，
+  不再触发入库）；改报任何数量抛 `ConfirmationConflict`**。
+- 入库经可注入 `inventory_sink`：`World` 把它接到
+  `WorkshopActor.receive_fired_pieces(work_order_id, color, qualified,
+  recipe_id, confirmed_tick)`。新片追加到该工坊对应色卡 `pieces`，状态
+  `available`，带 `origin:"kiln_fired"`、`work_order_id`、`recipe_id`、
+  `fired_confirmed_tick`；片号确定性为
+  `<ws_id>-<color>-fired-<work_order_id>-<k>`。工坊侧按
+  `work_order_id` 查已有溯源片：重复入库 / 重启重放直接返回原片号与
+  `duplicate=True`，**绝不重复增加可售库存**；`qualified=0` 不建片并留
+  `zero_qualified_no_inbound` 回执。烧制服务台账的
+  `inventory_receipts[oid]` 与工坊色卡互为证据，`V23` 全量对账。
+- 新片**不另建价格体系**：它属于既有色卡，报价 / 保留 / 本地售卖 /
+  订样选择全部走原流程（`WorkshopActor._on_quote/_on_reserve/
+  control_local_sale` 按 `color_cards[color].price` 与 `pieces[].status`
+  工作）。剧本8 演示：新乙白被本地顾客买走且已售片不可再售；清掉竞争
+  库存并临时改价后，既有协调器订单 `app-s8-fired-retain` 实际保留两片
+  新烧制片并经寄出端 `sent` 完成；第二张订单 `app-s8-original-trade`
+  则同时保留一片新甲蓝与一片**原有**丁白，重启后原有片仍可本地购买。
+- 新片没有用料登记时不带 `glaze_batch` 字段，邮寄包裹该字段为空，进入
+  召回服务既有的 `untraced_parcels` 未追溯桶——**不按颜色 / 工坊推测
+  批次**。
+
+### 10.5 剧本8 时间线与证据索引
+
+演员表 `FIRING_CAST`（甲蓝@10×2 原片、乙白@8×2、丙蓝@6×1、丁白@2×3、
+戊蓝@12×1）与 10 张工单、R-LOW(d3)/R-HIGH(d5)、K1(6,LOW)/K2(8,
+LOW+HIGH)/K3(4,HIGH) 构成确定性剧情；完整逐拍断言为 28 条 `S8-01…S8-28`，
+落盘后 `verify_directory` 另跑 24 条 V 检查（含 V21–V23），剧本合计
+52 条全过。结构化产物 `firing_report.json`（阶段快照 + `required_beats`
+规定节点布尔）与 `firing_ledger.txt`（`FiringService.render_query` 中文
+调度总览 + 交易衔接 JSON）。一键复现：
+
+```bash
+./run_firing_demo.sh                 # 产物 runs/firing-demo-<时间戳>/
+python3 demo.py firing-demo --root /tmp/firing
+python3 -m pottery.cli scenario kiln_scheduling   # 单剧本
+python3 -m pottery.cli verify runs/firing-demo-<时间戳>/kiln_scheduling
+python3 -m unittest tests.test_firing -v           # 17 个测试方法
+```
+
+`tests/test_firing.py` 覆盖优化器三级目标 / 容量 / 半开区间 / 当前时刻 /
+固定炉次 / 随机暴力差分，服务限额 / 幂等冲突 / 停窑重叠 / 指令生命周期 /
+开炉时刻与幂等 / 确认冲突与入库幂等 / 重启持久化，以及剧本8 端到端与
+`firing` CLI 后端（含拒绝退出码 2）。

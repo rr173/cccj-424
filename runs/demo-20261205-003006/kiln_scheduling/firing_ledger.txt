@@ -1,0 +1,90 @@
+==============================================================================
+共用窑炉烧制调度台（当前刻度 t=11，生产时段 [0,16)，排程版本 rev=2）
+==============================================================================
+
+【窑炉】
+  K1 一号窑：容量 6 片；可烧配方 R-LOW
+  K2 二号窑：容量 8 片；可烧配方 R-LOW, R-HIGH
+  K3 三号窑：容量 4 片；可烧配方 R-HIGH
+
+【配方】
+  R-HIGH：固定烧制时长 5 刻度
+  R-LOW：固定烧制时长 3 刻度
+
+【停窑区间（半开 [起,止)）】
+  SD-S8-K3-MAIN K3 [1,4)
+
+【工单】
+  WO-01：工坊 jia / blue（现有色 blue） 配方 R-LOW 2 片 最早 0 最迟 12 状态 confirmed
+  WO-02：工坊 yi / white（现有色 white） 配方 R-LOW 3 片 最早 0 最迟 10 状态 confirmed
+  WO-03：工坊 ding / white（现有色 white） 配方 R-LOW 2 片 最早 0 最迟 12 状态 confirmed
+  WO-04：工坊 bing / blue（现有色 blue） 配方 R-LOW 1 片 最早 2 最迟 14 状态 confirmed
+  WO-05：工坊 ding / white（现有色 white） 配方 R-LOW 1 片 最早 0 最迟 8 状态 confirmed
+  WO-06：工坊 jia / blue（现有色 blue） 配方 R-LOW 1 片 最早 1 最迟 15 状态 confirmed
+  WO-07：工坊 wu / blue（现有色 blue） 配方 R-HIGH 2 片 最早 0 最迟 15 状态 confirmed
+  WO-08：工坊 bing / blue（现有色 blue） 配方 R-HIGH 1 片 最早 0 最迟 12 状态 confirmed
+  WO-09：工坊 yi / white（现有色 white） 配方 R-HIGH 1 片 最早 3 最迟 16 状态 confirmed
+  WO-10：工坊 ding / white（现有色 white） 配方 R-HIGH 2 片 最早 0 最迟 14 状态 confirmed
+
+【当前仍可执行的排程（指令）】
+  FIRE-0001 [已开炉] K2 t=0→3（R-LOW ×3）工单 WO-01,WO-02,WO-03,WO-05 合计 8 片
+  FIRE-0003 [已开炉] K1 t=2→5（R-LOW ×3）工单 WO-04,WO-06 合计 2 片
+  FIRE-0005 [已开炉] K2 t=3→8（R-HIGH ×5）工单 WO-07,WO-08,WO-09,WO-10 合计 6 片
+  优化目标：按期片数 8（最大）；完工时刻之和 42（最小）；字典序序列 [[2, 'K1', ['WO-04', 'WO-06']], [3, 'K2', ['WO-07', 'WO-08', 'WO-09', 'WO-10']]]
+  未排入工单：无
+  本次作废旧指令：
+    FIRE-0002（K3 t=0，工单 WO-07,WO-08） → 替换为 FIRE-0005
+    FIRE-0004（K2 t=3，工单 WO-09,WO-10） → 替换为 FIRE-0005
+
+【完工确认与入库】
+  WO-01 → 工坊 jia blue：合格 2 片入库；色片 jia-blue-fired-WO-01-1, jia-blue-fired-WO-01-2
+  WO-02 → 工坊 yi white：合格 2 片入库；色片 yi-white-fired-WO-02-1, yi-white-fired-WO-02-2
+  WO-03 → 工坊 ding white：合格 2 片入库；色片 ding-white-fired-WO-03-1, ding-white-fired-WO-03-2
+  WO-04 → 工坊 bing blue：合格 0 片入库；色片 （零合格）
+  WO-05 → 工坊 ding white：合格 1 片入库；色片 ding-white-fired-WO-05-1
+  WO-06 → 工坊 jia blue：合格 1 片入库；色片 jia-blue-fired-WO-06-1
+  WO-07 → 工坊 wu blue：合格 2 片入库；色片 wu-blue-fired-WO-07-1, wu-blue-fired-WO-07-2
+  WO-08 → 工坊 bing blue：合格 1 片入库；色片 bing-blue-fired-WO-08-1
+  WO-09 → 工坊 yi white：合格 1 片入库；色片 yi-white-fired-WO-09-1
+  WO-10 → 工坊 ding white：合格 2 片入库；色片 ding-white-fired-WO-10-1, ding-white-fired-WO-10-2
+==============================================================================
+
+【交易衔接】
+{
+  "order_retain_fired": {
+    "order_id": "app-s8-fired-retain",
+    "status": "COMPLETED",
+    "total": 18,
+    "pieces": [
+      "jia-blue-fired-WO-01-1",
+      "yi-white-fired-WO-02-2"
+    ],
+    "notices": [
+      "application_received",
+      "promised_both",
+      "completed"
+    ]
+  },
+  "order_original_mix": {
+    "order_id": "app-s8-original-trade",
+    "status": "COMPLETED",
+    "total": 12,
+    "pieces": [
+      "ding-white-1",
+      "jia-blue-fired-WO-01-2"
+    ]
+  },
+  "new_piece_local_sale": "yi-white-fired-WO-02-1",
+  "original_local_sale_after_restart": "ding-white-3",
+  "clearing_local_sales": [
+    "bing-blue-1",
+    "bing-blue-fired-WO-08-1",
+    "wu-blue-1",
+    "wu-blue-fired-WO-07-1",
+    "wu-blue-fired-WO-07-2",
+    "jia-blue-1",
+    "jia-blue-2",
+    "yi-white-1",
+    "yi-white-2"
+  ]
+}

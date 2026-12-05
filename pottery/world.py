@@ -13,6 +13,7 @@ from typing import Any, Callable, Dict, List, Optional
 from .bus import Bus
 from .coordinator import CoordinatorActor
 from .customer import RecordingCustomer
+from .firing import FiringActor
 from .mailing import MailingActor
 from .bank import BankActor
 from .model import TERMINAL_STATUSES, OrderStatus
@@ -76,6 +77,11 @@ class World:
                                            self.clock)
         self.bus.register(self.settlement)
 
+        # 共用窑炉烧制调度服务（firing/ 原子快照+审计）；合格品入库 sink 在
+        # 各工坊 actor 建好后挂上（动态查找，工坊重启后仍指向新实例）。
+        self.firing = FiringActor(self.bus, self.root / "firing", self.clock)
+        self.bus.register(self.firing)
+
         self.cast = cast or DEFAULT_CAST
         self.quote_ttl = quote_ttl
         self.poll_interval = poll_interval
@@ -98,8 +104,86 @@ class World:
                                       poll_interval=poll_interval,
                                       max_rounds=max_rounds)
         self.bus.register(self.coord)
+        # 烧制确认后的合格片经此 sink 写入对应工坊的真实色卡库存
+        self.firing.service.attach_inventory_sink(self._firing_inventory_sink)
         self.transcript: List[str] = []
         self.replay_injections: List[Dict[str, Any]] = []
+
+    # ---------- 烧制调度 ----------
+    def _firing_inventory_sink(self, req: Dict[str, Any]) -> Dict[str, Any]:
+        ws = self.workshops[req["ws_id"]]
+        return ws.receive_fired_pieces(
+            req["order_id"], req["color"], int(req["qualified"]),
+            recipe_id=req.get("recipe_id"),
+            confirmed_tick=req.get("confirmed_tick"))
+
+    def firing_service(self):
+        return self.firing.service
+
+    def firing_add_recipe(self, recipe_id: str, duration: int) -> Dict[str, Any]:
+        return self.firing.service.add_recipe(recipe_id, duration)
+
+    def firing_add_kiln(self, kiln_id: str, capacity: int,
+                        recipes: List[str], name: Optional[str] = None) -> Dict[str, Any]:
+        return self.firing.service.add_kiln(kiln_id, capacity, recipes, name=name)
+
+    def firing_add_order(self, order_id: str, ws_id: str, color: str,
+                         recipe_id: str, qty: int, earliest: int,
+                         deadline: int) -> Dict[str, Any]:
+        colors = list(self.workshops[ws_id].snapshot()["color_cards"].keys())
+        return self.firing.service.add_order(
+            order_id, ws_id, color, recipe_id, qty, earliest, deadline,
+            workshop_colors=colors)
+
+    def firing_shutdown(self, kiln_id: str, start: int, end: int,
+                         shutdown_id: Optional[str] = None) -> Dict[str, Any]:
+        return self.firing.service.register_shutdown(
+            kiln_id, start, end, shutdown_id=shutdown_id)
+
+    def firing_plan(self, reason: str = "operator_replan") -> Dict[str, Any]:
+        return self.firing.service.replan(reason)
+
+    def firing_open(self, instruction_id: str) -> Dict[str, Any]:
+        return self.firing.service.open_firing(instruction_id)
+
+    def firing_open_via_bus(self, instruction_id: str,
+                            frm: str = "dispatcher") -> Dict[str, Any]:
+        """经总线投递开炉请求并立即排空（回执由 FiringActor 回复 frm）。"""
+        env = self.bus.send("firing_open_request", frm=frm, to="firing",
+                            payload={"instruction_id": instruction_id})
+        self.bus.pump_due()
+        return env
+
+    def firing_confirm(self, load_id: str, results: Dict[str, int]) -> Dict[str, Any]:
+        return self.firing.service.confirm_load(load_id, results)
+
+    def crash_restart_firing(self) -> Dict[str, Any]:
+        """烧制调度服务进程重启：同一 firing/ 目录重建台账（指令/确认/入库不丢）。"""
+        self.bus.unregister("firing")
+        purged = self.bus.purge_addressed_to("firing", "firing_process_crash")
+        f = FiringActor(self.bus, self.root / "firing", self.clock,
+                         inventory_sink=self._firing_inventory_sink)
+        self.bus.register(f)
+        self.firing = f
+        self.bus.pump_due()
+        self.log(f"烧制调度服务已用同一状态目录重启（清除 {purged} 条在途消息）："
+                 f"指令 {len(f.service.data['loads'])} 条、"
+                 f"确认 {len(f.service.data['confirmations'])} 份持久保留")
+        return {"purged": purged, "loads": len(f.service.data["loads"])}
+
+    def crash_restart_workshop(self, ws_id: str) -> None:
+        """单个工坊进程重启：同一 ws_<id>/ 状态目录重建色卡与库存。"""
+        addr = f"ws_{ws_id}"
+        self.bus.unregister(addr)
+        self.bus.purge_addressed_to(addr, "workshop_process_crash")
+        spec = next(s for s in self.cast if s.ws_id == ws_id)
+        ws = WorkshopActor(self.bus, spec.ws_id, spec.name,
+                           self.root / f"ws_{ws_id}", self.clock)
+        self.bus.register(ws)
+        self.workshops[ws_id] = ws
+        self.bus.pump_due()
+        self.log(f"工坊 {spec.name}({ws_id}) 已用同一状态目录重启："
+                 f"色卡 / 新入窑片库存 / 保留台账重建")
 
     # ---------- 输出 ----------
     def log(self, msg: str) -> None:

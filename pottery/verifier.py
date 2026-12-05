@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 
 from .model import Check, OrderStatus
 from .store import read_json
+from .firing import optimize_schedule
 
 
 def chk(check_id: str, ok: bool, detail: str) -> Check:
@@ -58,6 +59,8 @@ class Artifacts:
     bank_rows: List[Dict[str, Any]] = field(default_factory=list)
     bank_events: List[Dict[str, Any]] = field(default_factory=list)
     bank_account: Optional[Dict[str, Any]] = None
+    firing_state: Dict[str, Any] = field(default_factory=dict)
+    firing_events: List[Dict[str, Any]] = field(default_factory=list)
 
     @property
     def orders(self) -> Dict[str, Dict[str, Any]]:
@@ -93,6 +96,9 @@ def load_artifacts(scenario_dir: Path | str) -> Artifacts:
     recall_state = read_json(d / "recall" / "recall_state.json", default={}) or {}
     recall_events = _read_jsonl(d / "recall" / "recall_events.jsonl")
 
+    firing_state = read_json(d / "firing" / "firing_state.json", default={}) or {}
+    firing_events = _read_jsonl(d / "firing" / "firing_events.jsonl")
+
     settlement_state = read_json(d / "settlement" / "settlement_state.json",
                                  default={}) or {}
     settlement_events = _read_jsonl(d / "settlement" / "settlement_events.jsonl")
@@ -117,7 +123,7 @@ def load_artifacts(scenario_dir: Path | str) -> Artifacts:
     return Artifacts(d, messages, coord, coord_events, workshops, ws_events,
                      mail_rows, mail_events, recall_state, recall_events, report,
                      settlement_state, settlement_events, bank_rows, bank_events,
-                     bank_account)
+                     bank_account, firing_state, firing_events)
 
 
 def _quote_map(a: Artifacts) -> Dict[str, Dict[str, Any]]:
@@ -640,6 +646,197 @@ def verify_directory(scenario_dir: Path | str) -> List[Check]:
             f"退款登记审计 {ev_kinds.count('refund_registered')} 条、"
             f"抵扣配对审计 {ev_kinds.count('refund_offset')} 条、"
             f"银行结果审计 {ev_kinds.count('payment_settled')} 条"))
+
+    # ---------- V21–V23 共用窑炉烧制调度（仅有烧制台账且登记了窑 / 工单时执行） ----------
+    fs = a.firing_state or {}
+    f_kilns = fs.get("kilns", {}) or {}
+    f_recipes = fs.get("recipes", {}) or {}
+    f_orders = fs.get("orders", {}) or {}
+    f_loads = fs.get("loads", {}) or {}
+    f_shutdowns = fs.get("shutdowns", {}) or {}
+    if f_kilns and f_orders:
+        horizon = int(fs.get("horizon", 16))
+
+        # ---------- V21 当前有效炉次的物理合法性与互斥 ----------
+        v21_bad: List[str] = []
+        active = [ld for ld in f_loads.values()
+                  if ld.get("status") in ("issued", "opened")]
+        # 工单至多属于一个当前有效炉次
+        oid_to_load: Dict[str, str] = {}
+        per_kiln_intervals: Dict[str, List[tuple]] = {}
+        for ld in active:
+            iid = ld["instruction_id"]
+            kid = ld["kiln_id"]
+            if kid not in f_kilns:
+                v21_bad.append(f"{iid}: 引用未登记窑 {kid}")
+                continue
+            rid = ld["recipe_id"]
+            if rid not in f_recipes:
+                v21_bad.append(f"{iid}: 引用未登记配方 {rid}")
+                continue
+            dur = int(f_recipes[rid]["duration"])
+            if int(ld["duration"]) != dur:
+                v21_bad.append(f"{iid}: 炉次时长 {ld['duration']} 与配方时长 {dur} 不一致")
+            if rid not in f_kilns[kid].get("recipes", []):
+                v21_bad.append(f"{iid}: 窑 {kid} 不可烧配方 {rid}")
+            members = ld.get("order_ids", [])
+            q_sum = 0
+            e_max = 0
+            d_min = horizon
+            for oid in members:
+                o = f_orders.get(oid)
+                if o is None:
+                    v21_bad.append(f"{iid}: 引用不存在工单 {oid}")
+                    continue
+                if o.get("recipe_id") != rid:
+                    v21_bad.append(f"{iid}: 工单 {oid} 配方 {o.get('recipe_id')} 与炉次 {rid} 不同")
+                q_sum += int(o["qty"])
+                e_max = max(e_max, int(o["earliest"]))
+                d_min = min(d_min, int(o["deadline"]))
+                if oid in oid_to_load:
+                    v21_bad.append(f"工单 {oid} 同时属于 {oid_to_load[oid]} 与 {iid}")
+                oid_to_load[oid] = iid
+            if q_sum > int(f_kilns[kid]["capacity"]):
+                v21_bad.append(f"{iid}: 合计 {q_sum} 片超过窑 {kid} 容量 "
+                               f"{f_kilns[kid]['capacity']}")
+            if ld.get("status") == "opened":
+                s = int(ld.get("actual_start_tick", ld["start_tick"]))
+                e = int(ld.get("actual_end_tick", s + dur))
+                if e != s + dur:
+                    v21_bad.append(f"{iid}: 实际结束 {e} 不等于实际开始 {s}+时长 {dur}")
+                opr = ld.get("open_result") or {}
+                if opr.get("opened_tick") != s:
+                    v21_bad.append(f"{iid}: open_result.opened_tick 与实际开烧时刻不一致")
+            else:
+                s = int(ld["start_tick"])
+                e = int(ld["end_tick"])
+                if e != s + dur:
+                    v21_bad.append(f"{iid}: 计划结束 {e} != 开始 {s}+时长 {dur}")
+            if s < e_max or e > d_min:
+                v21_bad.append(f"{iid}: 时间窗 [{s},{e}) 不满足工单最早 {e_max}/最迟 {d_min}")
+            if s < 0 or e > horizon:
+                v21_bad.append(f"{iid}: 区间 [{s},{e}) 超出生产时段 [0,{horizon}]")
+            # 与停窑区间半开重叠
+            for sd in f_shutdowns.values():
+                if sd["kiln_id"] == kid and max(s, int(sd["start"])) < min(e, int(sd["end"])):
+                    v21_bad.append(f"{iid}: 与停窑 {sd['shutdown_id']} "
+                                   f"[{sd['start']},{sd['end']}) 重叠")
+            per_kiln_intervals.setdefault(kid, []).append((s, e, iid))
+        # 同窑炉次两两不重叠（半开）
+        for kid, ivs in per_kiln_intervals.items():
+            ivs.sort()
+            for x in range(len(ivs)):
+                for y in range(x + 1, len(ivs)):
+                    s0, e0, i0 = ivs[x]
+                    s1, e1, i1 = ivs[y]
+                    if max(s0, s1) < min(e0, e1):
+                        v21_bad.append(f"窑 {kid} 炉次 {i0}[{s0},{e0}) 与 {i1}[{s1},{e1}) 重叠")
+        checks.append(chk(
+            "V21-firing-current-loads-legal-nonoverlapping",
+            not v21_bad,
+            f"当前有效炉次 {len(active)} 个（issued/opened）；容量 / 配方 / 工单窗 / "
+            f"停窑与同窑互斥全部核对；违规 {v21_bad[:4]}"))
+
+        # ---------- V22 最后一版排程可用快照输入独立复算，三级最优一致 ----------
+        plan = fs.get("current_plan") or {}
+        ri = plan.get("recompute_input")
+        v22_ok = False
+        v22_detail = "无 current_plan.recompute_input"
+        if ri:
+            try:
+                rec = optimize_schedule(**ri)
+                seq_stored = plan.get("lex_sequence")
+                v22_ok = (rec["pieces"] == plan.get("objective", {}).get("pieces")
+                          and rec["completion_sum"] == plan.get("objective", {}).get("completion_sum")
+                          and rec["lex_sequence"] == seq_stored
+                          and set(rec.get("load_keys", [l["load_key"] for l in rec["loads"]]))
+                          == set(plan.get("load_keys", [])))
+                v22_detail = (f"复算最优 pieces={rec['pieces']} comp={rec['completion_sum']} "
+                               f"与 rev{plan.get('rev')} 快照一致；序列 "
+                               f"{rec['lex_sequence']}")
+            except Exception as exc:  # 复算异常即不变量失败
+                v22_detail = f"复算异常 {type(exc).__name__}: {exc}"
+        # 指令对账：plan 列出的指令都存在且键属于 plan
+        reconcile_bad = []
+        for iid in plan.get("instruction_ids", []):
+            ld = f_loads.get(iid)
+            if ld is None or ld.get("load_key") not in plan.get("load_keys", []):
+                reconcile_bad.append(iid)
+        checks.append(chk(
+            "V22-firing-plan-recomputed-optimal-and-instructions-reconciled",
+            v22_ok and not reconcile_bad,
+            v22_detail + (f"；指令对账异常 {reconcile_bad[:4]}" if reconcile_bad else
+                          "；plan 指令身份对账一致（未变复用 / 改排作废）")))
+
+        # ---------- V23 确认 / 入库守恒：合格片数 = 工坊色卡中按工单溯源片数 ----------
+        v23_bad: List[str] = []
+        confs = fs.get("confirmations", {}) or {}
+        receipts = fs.get("inventory_receipts", {}) or {}
+        ws_state_cache: Dict[str, Dict[str, Any]] = {}
+
+        def ws_state(ws_id: str) -> Dict[str, Any]:
+            if ws_id not in ws_state_cache:
+                ws_state_cache[ws_id] = read_json(
+                    a.dir / f"ws_{ws_id}" / "workshop_state.json", default={}) or {}
+            return ws_state_cache[ws_id]
+
+        total_confirmed_qualified = 0
+        total_traced_pieces = 0
+        for lid, cf in confs.items():
+            ld = f_loads.get(lid)
+            if ld is None:
+                v23_bad.append(f"确认 {cf.get('confirm_id')} 引用不存在炉次 {lid}")
+                continue
+            results = cf.get("results", {})
+            if set(results.keys()) != set(ld.get("order_ids", [])):
+                v23_bad.append(f"炉次 {lid} 确认结果未覆盖全部工单")
+            for oid, q in results.items():
+                o = f_orders.get(oid, {})
+                if not isinstance(q, int) or isinstance(q, bool) or q < 0 \
+                        or q > int(o.get("qty", -1)):
+                    v23_bad.append(f"工单 {oid} 合格数 {q} 越界")
+                total_confirmed_qualified += int(q)
+                rcpt = receipts.get(oid)
+                if rcpt is None:
+                    v23_bad.append(f"工单 {oid} 缺入库回执")
+                    continue
+                if int(rcpt.get("qualified", -1)) != int(q):
+                    v23_bad.append(f"工单 {oid} 回执合格数 {rcpt.get('qualified')} != 确认 {q}")
+                ws = ws_state(rcpt["ws_id"])
+                card = (ws.get("color_cards", {}) or {}).get(rcpt["color"], {})
+                tagged = [p for p in card.get("pieces", [])
+                          if p.get("work_order_id") == oid]
+                tagged_ids = [p["piece_id"] for p in tagged]
+                total_traced_pieces += len(tagged)
+                if len(tagged) != int(q):
+                    v23_bad.append(
+                        f"工单 {oid} 确认合格 {q}，工坊 {rcpt['ws_id']} 色卡溯源片 "
+                        f"{len(tagged)}（{tagged_ids}）")
+                if set(tagged_ids) != set(rcpt.get("piece_ids", [])):
+                    v23_bad.append(f"工单 {oid} 色卡片号与入库回执不一致")
+                if any(p.get("status") not in
+                       ("available", "held", "sold_local", "dispatched") for p in tagged):
+                    v23_bad.append(f"工单 {oid} 溯源片出现非法状态")
+                if f_orders.get(oid, {}).get("state") != "confirmed":
+                    v23_bad.append(f"工单 {oid} 状态未迁移为 confirmed")
+        # 片号全局在各自工坊色卡内唯一（重复入库会产生重复片号）
+        for ws_id, ws in ws_state_cache.items():
+            all_ids = [p.get("piece_id") for card in (ws.get("color_cards") or {}).values()
+                       for p in card.get("pieces", [])]
+            if len(all_ids) != len(set(all_ids)):
+                v23_bad.append(f"工坊 {ws_id} 色卡存在重复 piece_id（疑似重复入库）")
+        open_events = [e for e in a.firing_events if e.get("kind") == "firing_opened"]
+        confirm_events = [e for e in a.firing_events if e.get("kind") == "load_confirmed"]
+        if len(open_events) != len([ld for ld in active if ld.get("status") == "opened"]):
+            v23_bad.append("firing_opened 审计条数与已开炉指令数不一致（重复开炉？）")
+        if len(confirm_events) != len(confs):
+            v23_bad.append("load_confirmed 审计条数与确认单数不一致（重复确认落账？）")
+        checks.append(chk(
+            "V23-firing-confirmation-inventory-conservation-idempotent",
+            not v23_bad and total_confirmed_qualified == total_traced_pieces,
+            f"确认合格合计 {total_confirmed_qualified} 片 = 各工坊色卡按工单溯源 "
+            f"{total_traced_pieces} 片；确认单 {len(confs)} 份、开炉审计 "
+            f"{len(open_events)} 条；违规 {v23_bad[:4]}"))
     return checks
 
 

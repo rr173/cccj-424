@@ -26,6 +26,7 @@ from typing import Any, Callable, Dict, List, Optional
 from .model import (BLUE, WHITE, Check, OrderStatus, color_cn)
 from .recall_scenario import RECALL_CAST, s6_glaze_recall
 from .settlement_scenario import SETTLEMENT_CAST, s7_workshop_settlement
+from .firing_scenario import FIRING_CAST, s8_kiln_scheduling
 from .verifier import chk, verify_directory
 from .world import CastColor, CastWorkshop, World
 
@@ -42,6 +43,9 @@ SCENARIO_TITLES: Dict[str, str] = {
     "workshop_settlement": "剧本7 · 工坊货款结算：寄出收入原锁定价 / 退款 FIFO 抵扣 / "
                            "同工坊两笔在途付款期间退款 / 银行部分到账回执丢失 / "
                            "双端重启对账 / 新收入继续结转欠款",
+    "kiln_scheduling": "剧本8 · 共用窑炉烧制调度：10 工单三级最优排程 / 已开炉后"
+                      "K3 停窑致合并改排 / 旧指令迟到被拒 / 丢回执重送幂等 / "
+                      "新指令准时开烧 / 合格片入库并进入既有订样与本地售卖 / 重启恢复",
 }
 SCENARIO_NAMES = list(SCENARIO_TITLES.keys())
 
@@ -64,6 +68,7 @@ SCENARIO_CAST: Dict[str, List[CastWorkshop]] = {
     "overlap_quote4_literal": LITERAL_CAST,
     "glaze_recall": RECALL_CAST,
     "workshop_settlement": SETTLEMENT_CAST,
+    "kiln_scheduling": FIRING_CAST,
 }
 
 
@@ -421,6 +426,7 @@ SCRIPTS: Dict[str, Callable[[World], List[Check]]] = {
     "partition_recovery": s5_partition,
     "glaze_recall": s6_glaze_recall,
     "workshop_settlement": s7_workshop_settlement,
+    "kiln_scheduling": s8_kiln_scheduling,
 }
 
 

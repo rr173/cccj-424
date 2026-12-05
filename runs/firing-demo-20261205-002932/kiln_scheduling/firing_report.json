@@ -1,0 +1,208 @@
+{
+  "scenario": "kiln_scheduling",
+  "narrative": "一炉已开烧 → K3 停窑改排合并 → 旧指令迟到被拒 → 新指令开烧 → 合格片入库并进入既有交易 / 重启恢复",
+  "beats": {
+    "plan1": {
+      "rev": 1,
+      "objective": {
+        "pieces": 16,
+        "completion_sum": 48
+      },
+      "loads": [
+        {
+          "instruction_id": "FIRE-0001",
+          "kiln_id": "K2",
+          "start_tick": 0,
+          "end_tick": 3,
+          "recipe_id": "R-LOW",
+          "order_ids": [
+            "WO-01",
+            "WO-02",
+            "WO-03",
+            "WO-05"
+          ],
+          "piece_total": 8
+        },
+        {
+          "instruction_id": "FIRE-0002",
+          "kiln_id": "K3",
+          "start_tick": 0,
+          "end_tick": 5,
+          "recipe_id": "R-HIGH",
+          "order_ids": [
+            "WO-07",
+            "WO-08"
+          ],
+          "piece_total": 3
+        },
+        {
+          "instruction_id": "FIRE-0003",
+          "kiln_id": "K1",
+          "start_tick": 2,
+          "end_tick": 5,
+          "recipe_id": "R-LOW",
+          "order_ids": [
+            "WO-04",
+            "WO-06"
+          ],
+          "piece_total": 2
+        },
+        {
+          "instruction_id": "FIRE-0004",
+          "kiln_id": "K2",
+          "start_tick": 3,
+          "end_tick": 8,
+          "recipe_id": "R-HIGH",
+          "order_ids": [
+            "WO-09",
+            "WO-10"
+          ],
+          "piece_total": 3
+        }
+      ]
+    },
+    "old_request_sent_at": 0,
+    "plan2": {
+      "objective": {
+        "pieces": 8,
+        "completion_sum": 42
+      },
+      "new_instruction": "FIRE-0005",
+      "superseded": [
+        {
+          "instruction_id": "FIRE-0002",
+          "kiln_id": "K3",
+          "start_tick": 0,
+          "order_ids": [
+            "WO-07",
+            "WO-08"
+          ],
+          "superseded_by": "FIRE-0005"
+        },
+        {
+          "instruction_id": "FIRE-0004",
+          "kiln_id": "K2",
+          "start_tick": 3,
+          "order_ids": [
+            "WO-09",
+            "WO-10"
+          ],
+          "superseded_by": "FIRE-0005"
+        }
+      ]
+    },
+    "late_old_reply": {
+      "ok": false,
+      "instruction_id": "FIRE-0002",
+      "reason": "InstructionStale",
+      "detail": "指令 FIRE-0002 已在第 1 版后排程中失效（状态 superseded，新指令 FIRE-0005），不能再开炉",
+      "tick": 2
+    },
+    "open_new": {
+      "ok": true,
+      "instruction_id": "FIRE-0005",
+      "load_id": "FIRE-0005",
+      "kiln_id": "K2",
+      "recipe_id": "R-HIGH",
+      "order_ids": [
+        "WO-07",
+        "WO-08",
+        "WO-09",
+        "WO-10"
+      ],
+      "piece_total": 6,
+      "opened_tick": 3,
+      "actual_start_tick": 3,
+      "actual_end_tick": 8,
+      "duration": 5,
+      "duplicate": false
+    },
+    "inventory": {
+      "counts": {
+        "jia": 3,
+        "yi": 3,
+        "bing": 1,
+        "ding": 5,
+        "wu": 2
+      },
+      "piece_ids": {
+        "jia": [
+          "jia-blue-fired-WO-01-1",
+          "jia-blue-fired-WO-01-2",
+          "jia-blue-fired-WO-06-1"
+        ],
+        "yi": [
+          "yi-white-fired-WO-02-1",
+          "yi-white-fired-WO-02-2",
+          "yi-white-fired-WO-09-1"
+        ],
+        "bing": [
+          "bing-blue-fired-WO-08-1"
+        ],
+        "ding": [
+          "ding-white-fired-WO-03-1",
+          "ding-white-fired-WO-03-2",
+          "ding-white-fired-WO-05-1",
+          "ding-white-fired-WO-10-1",
+          "ding-white-fired-WO-10-2"
+        ],
+        "wu": [
+          "wu-blue-fired-WO-07-1",
+          "wu-blue-fired-WO-07-2"
+        ]
+      }
+    },
+    "trade": {
+      "order_retain_fired": {
+        "order_id": "app-s8-fired-retain",
+        "status": "COMPLETED",
+        "total": 18,
+        "pieces": [
+          "jia-blue-fired-WO-01-1",
+          "yi-white-fired-WO-02-2"
+        ],
+        "notices": [
+          "application_received",
+          "promised_both",
+          "completed"
+        ]
+      },
+      "order_original_mix": {
+        "order_id": "app-s8-original-trade",
+        "status": "COMPLETED",
+        "total": 12,
+        "pieces": [
+          "ding-white-1",
+          "jia-blue-fired-WO-01-2"
+        ]
+      },
+      "new_piece_local_sale": "yi-white-fired-WO-02-1",
+      "original_local_sale_after_restart": "ding-white-3",
+      "clearing_local_sales": [
+        "bing-blue-1",
+        "bing-blue-fired-WO-08-1",
+        "wu-blue-1",
+        "wu-blue-fired-WO-07-1",
+        "wu-blue-fired-WO-07-2",
+        "jia-blue-1",
+        "jia-blue-2",
+        "yi-white-1",
+        "yi-white-2"
+      ]
+    }
+  },
+  "required_beats": {
+    "one_load_started_before_shutdown": true,
+    "shutdown_overlap_started_rejected": true,
+    "shutdown_causes_replan": true,
+    "old_instruction_late_rejected": true,
+    "new_instruction_opened_on_time": true,
+    "lost_receipt_then_duplicate_original": true,
+    "only_confirmed_qualified_enters": true,
+    "restart_recovery_queryable": true,
+    "new_pieces_sold_locally": true,
+    "new_pieces_retained_by_sample_order": true,
+    "original_pieces_still_trade": true,
+    "no_duplicate_inbound": true
+  }
+}

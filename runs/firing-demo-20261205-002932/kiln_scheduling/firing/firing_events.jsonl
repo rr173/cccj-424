@@ -1,0 +1,38 @@
+{"duration": 3, "kind": "recipe_registered", "recipe_id": "R-LOW", "seq": 1, "tick": 0}
+{"duration": 5, "kind": "recipe_registered", "recipe_id": "R-HIGH", "seq": 2, "tick": 0}
+{"capacity": 6, "kiln_id": "K1", "kind": "kiln_registered", "name": "一号窑", "recipes": ["R-LOW"], "seq": 3, "tick": 0}
+{"capacity": 8, "kiln_id": "K2", "kind": "kiln_registered", "name": "二号窑", "recipes": ["R-LOW", "R-HIGH"], "seq": 4, "tick": 0}
+{"capacity": 4, "kiln_id": "K3", "kind": "kiln_registered", "name": "三号窑", "recipes": ["R-HIGH"], "seq": 5, "tick": 0}
+{"color": "blue", "deadline": 12, "earliest": 0, "kind": "work_order_registered", "order_id": "WO-01", "qty": 2, "recipe_id": "R-LOW", "seq": 6, "tick": 0, "ws_id": "jia"}
+{"color": "white", "deadline": 10, "earliest": 0, "kind": "work_order_registered", "order_id": "WO-02", "qty": 3, "recipe_id": "R-LOW", "seq": 7, "tick": 0, "ws_id": "yi"}
+{"color": "white", "deadline": 12, "earliest": 0, "kind": "work_order_registered", "order_id": "WO-03", "qty": 2, "recipe_id": "R-LOW", "seq": 8, "tick": 0, "ws_id": "ding"}
+{"color": "blue", "deadline": 14, "earliest": 2, "kind": "work_order_registered", "order_id": "WO-04", "qty": 1, "recipe_id": "R-LOW", "seq": 9, "tick": 0, "ws_id": "bing"}
+{"color": "white", "deadline": 8, "earliest": 0, "kind": "work_order_registered", "order_id": "WO-05", "qty": 1, "recipe_id": "R-LOW", "seq": 10, "tick": 0, "ws_id": "ding"}
+{"color": "blue", "deadline": 15, "earliest": 1, "kind": "work_order_registered", "order_id": "WO-06", "qty": 1, "recipe_id": "R-LOW", "seq": 11, "tick": 0, "ws_id": "jia"}
+{"color": "blue", "deadline": 15, "earliest": 0, "kind": "work_order_registered", "order_id": "WO-07", "qty": 2, "recipe_id": "R-HIGH", "seq": 12, "tick": 0, "ws_id": "wu"}
+{"color": "blue", "deadline": 12, "earliest": 0, "kind": "work_order_registered", "order_id": "WO-08", "qty": 1, "recipe_id": "R-HIGH", "seq": 13, "tick": 0, "ws_id": "bing"}
+{"color": "white", "deadline": 16, "earliest": 3, "kind": "work_order_registered", "order_id": "WO-09", "qty": 1, "recipe_id": "R-HIGH", "seq": 14, "tick": 0, "ws_id": "yi"}
+{"color": "white", "deadline": 14, "earliest": 0, "kind": "work_order_registered", "order_id": "WO-10", "qty": 2, "recipe_id": "R-HIGH", "seq": 15, "tick": 0, "ws_id": "ding"}
+{"completion_sum": 48, "kind": "plan_committed", "pieces": 16, "reason": "initial", "rev": 1, "scheduled_loads": 4, "seq": 16, "superseded": 0, "tick": 0, "unscheduled": []}
+{"end": 3, "instruction_id": "FIRE-0001", "kiln_id": "K2", "kind": "firing_opened", "order_ids": ["WO-01", "WO-02", "WO-03", "WO-05"], "piece_total": 8, "seq": 17, "start": 0, "tick": 0}
+{"conflicts": [{"end": 3, "instruction_id": "FIRE-0001", "order_ids": ["WO-01", "WO-02", "WO-03", "WO-05"], "start": 0}], "end": 2, "kiln_id": "K2", "kind": "shutdown_rejected", "seq": 18, "shutdown_id": "SD-S8-BAD-OVERLAP", "start": 1, "tick": 1}
+{"end": 4, "kiln_id": "K3", "kind": "shutdown_registered", "seq": 19, "shutdown_id": "SD-S8-K3-MAIN", "start": 1, "tick": 1}
+{"completion_sum": 42, "kind": "plan_committed", "pieces": 8, "reason": "k3_shutdown_replan", "rev": 2, "scheduled_loads": 2, "seq": 20, "superseded": 2, "tick": 1, "unscheduled": []}
+{"end": 5, "instruction_id": "FIRE-0003", "kiln_id": "K1", "kind": "firing_opened", "order_ids": ["WO-04", "WO-06"], "piece_total": 2, "seq": 21, "start": 2, "tick": 2}
+{"instruction_id": "FIRE-0002", "kind": "open_rejected_stale", "seq": 22, "status": "superseded", "superseded_by": "FIRE-0005", "tick": 2}
+{"error": "InstructionStale: 指令 FIRE-0002 已在第 1 版后排程中失效（状态 superseded，新指令 FIRE-0005），不能再开炉", "instruction_id": "FIRE-0002", "kind": "open_request_rejected", "tick": 2}
+{"end": 8, "instruction_id": "FIRE-0005", "kiln_id": "K2", "kind": "firing_opened", "order_ids": ["WO-07", "WO-08", "WO-09", "WO-10"], "piece_total": 6, "seq": 23, "start": 3, "tick": 3}
+{"confirmed_tick": 9, "inbound_total": 7, "kind": "load_confirmed", "load_id": "FIRE-0001", "qualified_total": 7, "results": {"WO-01": 2, "WO-02": 2, "WO-03": 2, "WO-05": 1}, "seq": 25, "tick": 9}
+{"color": "blue", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0001", "order_id": "WO-01", "piece_ids": ["jia-blue-fired-WO-01-1", "jia-blue-fired-WO-01-2"], "qualified": 2, "seq": 26, "tick": 9, "ws_id": "jia"}
+{"color": "white", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0001", "order_id": "WO-02", "piece_ids": ["yi-white-fired-WO-02-1", "yi-white-fired-WO-02-2"], "qualified": 2, "seq": 27, "tick": 9, "ws_id": "yi"}
+{"color": "white", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0001", "order_id": "WO-03", "piece_ids": ["ding-white-fired-WO-03-1", "ding-white-fired-WO-03-2"], "qualified": 2, "seq": 28, "tick": 9, "ws_id": "ding"}
+{"color": "white", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0001", "order_id": "WO-05", "piece_ids": ["ding-white-fired-WO-05-1"], "qualified": 1, "seq": 29, "tick": 9, "ws_id": "ding"}
+{"confirmed_tick": 9, "inbound_total": 1, "kind": "load_confirmed", "load_id": "FIRE-0003", "qualified_total": 1, "results": {"WO-04": 0, "WO-06": 1}, "seq": 31, "tick": 9}
+{"color": "blue", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0003", "order_id": "WO-04", "piece_ids": [], "qualified": 0, "seq": 32, "tick": 9, "ws_id": "bing"}
+{"color": "blue", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0003", "order_id": "WO-06", "piece_ids": ["jia-blue-fired-WO-06-1"], "qualified": 1, "seq": 33, "tick": 9, "ws_id": "jia"}
+{"confirmed_tick": 9, "inbound_total": 6, "kind": "load_confirmed", "load_id": "FIRE-0005", "qualified_total": 6, "results": {"WO-07": 2, "WO-08": 1, "WO-09": 1, "WO-10": 2}, "seq": 35, "tick": 9}
+{"color": "blue", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0005", "order_id": "WO-07", "piece_ids": ["wu-blue-fired-WO-07-1", "wu-blue-fired-WO-07-2"], "qualified": 2, "seq": 36, "tick": 9, "ws_id": "wu"}
+{"color": "blue", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0005", "order_id": "WO-08", "piece_ids": ["bing-blue-fired-WO-08-1"], "qualified": 1, "seq": 37, "tick": 9, "ws_id": "bing"}
+{"color": "white", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0005", "order_id": "WO-09", "piece_ids": ["yi-white-fired-WO-09-1"], "qualified": 1, "seq": 38, "tick": 9, "ws_id": "yi"}
+{"color": "white", "kind": "qualified_pieces_inbound", "load_id": "FIRE-0005", "order_id": "WO-10", "piece_ids": ["ding-white-fired-WO-10-1", "ding-white-fired-WO-10-2"], "qualified": 2, "seq": 39, "tick": 9, "ws_id": "ding"}
+{"kind": "confirmation_rejected_changed", "load_id": "FIRE-0001", "original": {"WO-01": 2, "WO-02": 2, "WO-03": 2, "WO-05": 1}, "seq": 40, "submitted": {"WO-01": 2, "WO-02": 3, "WO-03": 2, "WO-05": 1}, "tick": 9}

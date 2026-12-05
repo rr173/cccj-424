@@ -1,0 +1,82 @@
+{
+  "ws_id": "wu",
+  "name": "戊",
+  "price_seq": 0,
+  "quote_seq": 2,
+  "hold_seq": 0,
+  "color_cards": {
+    "blue": {
+      "price": 12,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "wu-blue-1",
+          "color": "blue",
+          "status": "sold_local",
+          "hold_id": null
+        },
+        {
+          "piece_id": "wu-blue-fired-WO-07-1",
+          "color": "blue",
+          "status": "sold_local",
+          "hold_id": null,
+          "origin": "kiln_fired",
+          "work_order_id": "WO-07",
+          "recipe_id": "R-HIGH",
+          "fired_confirmed_tick": 9
+        },
+        {
+          "piece_id": "wu-blue-fired-WO-07-2",
+          "color": "blue",
+          "status": "sold_local",
+          "hold_id": null,
+          "origin": "kiln_fired",
+          "work_order_id": "WO-07",
+          "recipe_id": "R-HIGH",
+          "fired_confirmed_tick": 9
+        }
+      ]
+    }
+  },
+  "holds": {},
+  "idem_index": {},
+  "quotes": [
+    {
+      "quote_id": "q-wu-blue-1",
+      "ws_addr": "ws_wu",
+      "ws_id": "wu",
+      "name": "戊",
+      "color": "blue",
+      "price": 12,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 0,
+      "round_id": "app-s8-fired-retain-r1",
+      "order_id": "app-s8-fired-retain",
+      "tick": 9
+    },
+    {
+      "quote_id": "q-wu-blue-2",
+      "ws_addr": "ws_wu",
+      "ws_id": "wu",
+      "name": "戊",
+      "color": "blue",
+      "price": 12,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 0,
+      "round_id": "app-s8-original-trade-r1",
+      "order_id": "app-s8-original-trade",
+      "tick": 10
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "blue",
+      "old": null,
+      "new": 12,
+      "source": "setup"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "ws_id": "ding",
+  "name": "丁",
+  "price_seq": 0,
+  "quote_seq": 2,
+  "hold_seq": 1,
+  "color_cards": {
+    "white": {
+      "price": 2,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "ding-white-1",
+          "color": "white",
+          "status": "dispatched",
+          "hold_id": "hold-ding-1"
+        },
+        {
+          "piece_id": "ding-white-2",
+          "color": "white",
+          "status": "available",
+          "hold_id": null
+        },
+        {
+          "piece_id": "ding-white-3",
+          "color": "white",
+          "status": "sold_local",
+          "hold_id": null
+        },
+        {
+          "piece_id": "ding-white-fired-WO-03-1",
+          "color": "white",
+          "status": "available",
+          "hold_id": null,
+          "origin": "kiln_fired",
+          "work_order_id": "WO-03",
+          "recipe_id": "R-LOW",
+          "fired_confirmed_tick": 9
+        },
+        {
+          "piece_id": "ding-white-fired-WO-03-2",
+          "color": "white",
+          "status": "available",
+          "hold_id": null,
+          "origin": "kiln_fired",
+          "work_order_id": "WO-03",
+          "recipe_id": "R-LOW",
+          "fired_confirmed_tick": 9
+        },
+        {
+          "piece_id": "ding-white-fired-WO-05-1",
+          "color": "white",
+          "status": "available",
+          "hold_id": null,
+          "origin": "kiln_fired",
+          "work_order_id": "WO-05",
+          "recipe_id": "R-LOW",
+          "fired_confirmed_tick": 9
+        },
+        {
+          "piece_id": "ding-white-fired-WO-10-1",
+          "color": "white",
+          "status": "available",
+          "hold_id": null,
+          "origin": "kiln_fired",
+          "work_order_id": "WO-10",
+          "recipe_id": "R-HIGH",
+          "fired_confirmed_tick": 9
+        },
+        {
+          "piece_id": "ding-white-fired-WO-10-2",
+          "color": "white",
+          "status": "available",
+          "hold_id": null,
+          "origin": "kiln_fired",
+          "work_order_id": "WO-10",
+          "recipe_id": "R-HIGH",
+          "fired_confirmed_tick": 9
+        }
+      ]
+    }
+  },
+  "holds": {
+    "hold-ding-1": {
+      "hold_id": "hold-ding-1",
+      "idem_key": "app-s8-original-trade-r1:white",
+      "order_id": "app-s8-original-trade",
+      "round_id": "app-s8-original-trade-r1",
+      "round_no": 1,
+      "commit_id": "app-s8-original-trade-r1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "piece_id": "ding-white-1",
+      "quote_id": "q-ding-white-2",
+      "price_locked": 2,
+      "status": "consumed",
+      "created_tick": 10,
+      "expires_tick": 90,
+      "released_tick": null,
+      "consumed_tick": 10,
+      "parcel": {
+        "parcel_id": "parcel-app-s8-original-trade-white",
+        "order_id": "app-s8-original-trade",
+        "color": "white",
+        "ws_addr": "ws_ding",
+        "ws_id": "ding",
+        "ws_name": "丁",
+        "piece_id": "ding-white-1",
+        "hold_id": "hold-ding-1",
+        "price_locked": 2,
+        "glaze_batch": null,
+        "created_tick": 10
+      }
+    }
+  },
+  "idem_index": {
+    "app-s8-original-trade-r1:white": "hold-ding-1"
+  },
+  "quotes": [
+    {
+      "quote_id": "q-ding-white-1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 30,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 8,
+      "round_id": "app-s8-fired-retain-r1",
+      "order_id": "app-s8-fired-retain",
+      "tick": 9
+    },
+    {
+      "quote_id": "q-ding-white-2",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 8,
+      "round_id": "app-s8-original-trade-r1",
+      "order_id": "app-s8-original-trade",
+      "tick": 10
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "white",
+      "old": null,
+      "new": 2,
+      "source": "setup"
+    },
+    {
+      "tick": 9,
+      "color": "white",
+      "old": 2,
+      "new": 30,
+      "source": "script_price_change"
+    },
+    {
+      "tick": 10,
+      "color": "white",
+      "old": 30,
+      "new": 2,
+      "source": "script_price_change"
+    }
+  ]
+}

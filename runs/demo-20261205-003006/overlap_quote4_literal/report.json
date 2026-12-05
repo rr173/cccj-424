@@ -1,0 +1,112 @@
+{
+  "name": "overlap_quote4_literal",
+  "title": "剧本0 · 题例直证：甲蓝2→8、乙白8→2 错开逆转，报价4（甲蓝2+乙白2）落在真实共同区间并留下双片",
+  "ok": true,
+  "error": null,
+  "checks": [
+    {
+      "check_id": "S0-01-literal-pair-quote-4",
+      "ok": true,
+      "detail": "重叠窗口内锁定题例组合：甲蓝 2 + 乙白 2 = 4 元"
+    },
+    {
+      "check_id": "S0-02-lock-inside-real-common-interval",
+      "ok": true,
+      "detail": "锁定 tick=2，双保留共同区间 [2,82]；且锁定时刻两家现价分别为 甲蓝=2、乙白=2"
+    },
+    {
+      "check_id": "S0-03-reversal-trajectory-as-specified",
+      "ok": true,
+      "detail": "价格轨迹与题例一致：乙白 8→2(t=2) 先于 甲蓝 2→8(t=6)，两低价窗 [2,6) 真实重叠"
+    },
+    {
+      "check_id": "S0-04-both-pieces-reserved-shipped-completed",
+      "ok": true,
+      "detail": "双片均成功留下并确认实际寄出；终态 COMPLETED；邮寄锁价 {'blue': 2, 'white': 2}；完成总价 4"
+    },
+    {
+      "check_id": "S0-05-customer-only-sees-pending-then-both-commit",
+      "ok": true,
+      "detail": "客户通知序列=['application_received', 'promised_both', 'completed']"
+    },
+    {
+      "check_id": "V01-terminal-conclusion:app-literal-4",
+      "ok": true,
+      "detail": "status=COMPLETED conclusion=有"
+    },
+    {
+      "check_id": "V02-no-single-color-commit",
+      "ok": true,
+      "detail": "双色整体承诺通知 1 条；违规 0 条 []"
+    },
+    {
+      "check_id": "V15-customer-terminal-notice:app-literal-4",
+      "ok": true,
+      "detail": "status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']"
+    },
+    {
+      "check_id": "V03-both-parcels-sent:app-literal-4",
+      "ok": true,
+      "detail": "mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}"
+    },
+    {
+      "check_id": "V04-locked-total-and-prices:app-literal-4",
+      "ok": true,
+      "detail": "承诺总价 4，明细核对 通过"
+    },
+    {
+      "check_id": "V05-same-round-quotes:app-literal-4:lock-app-literal-4-r1",
+      "ok": true,
+      "detail": "锁定轮次 app-literal-4-r1；跨轮/缺失 quote=[]"
+    },
+    {
+      "check_id": "V06-real-common-interval:app-literal-4",
+      "ok": true,
+      "detail": "共同区间 [2,82]（tick）；双保留证据 一致"
+    },
+    {
+      "check_id": "V07-price-lock-immune-to-reversal:app-literal-4",
+      "ok": true,
+      "detail": "甲/blue 锁 2 （锁时有效价 2，现价 8）；乙/white 锁 2 （锁时有效价 2，现价 2）"
+    },
+    {
+      "check_id": "V08-selection-optimal:app-literal-4:app-literal-4-r1",
+      "ok": true,
+      "detail": "重算最优 total=4 key=('甲', '乙')；锁定组合 total=4 sig=[('blue', 'jia', 2), ('white', 'yi', 2)]"
+    },
+    {
+      "check_id": "V09-replay-old-reply-rejected",
+      "ok": true,
+      "detail": "本剧本未注入旧报价回复重放（跳过；非报价类重放另由对应幂等不变量覆盖）"
+    },
+    {
+      "check_id": "V11-workshops-always-quote-when-reachable",
+      "ok": true,
+      "detail": "已投递报价请求 2 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []"
+    },
+    {
+      "check_id": "V12-mailing-sqlite-persistent",
+      "ok": true,
+      "detail": "mail.db 包裹 2，已寄出 2，完成单需确认色片 2"
+    },
+    {
+      "check_id": "V13-message-audit-no-handler-errors",
+      "ok": true,
+      "detail": "审计消息 63 条（send 32）；处理器错误 0"
+    }
+  ],
+  "transcript": [
+    "[t=  0] 题例直证：演员表仅 甲(蓝) 与 乙(白)；初始 甲蓝=2、乙白=8",
+    "[t=  2] t=2 乙白 8→2；此时甲蓝仍为 2，真实共同低价窗口开启",
+    "[t=  6] t=6 甲蓝 2→8（晚于锁定）；已承诺的 2 元锁定价不因涨价改写",
+    "[t=  6] 邮政模拟确认实际寄出：parcel-app-literal-4-blue（蓝）",
+    "[t=  6] 邮政模拟确认实际寄出：parcel-app-literal-4-white（白）"
+  ],
+  "orders": {
+    "app-literal-4": {
+      "status": "COMPLETED",
+      "conclusion": "completed",
+      "total": 4
+    }
+  }
+}

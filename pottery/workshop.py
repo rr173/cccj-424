@@ -157,6 +157,59 @@ class WorkshopActor(Actor):
         return {"ws_id": self.ws_id, "piece_id": piece_id,
                 "color": target_color, "glaze_batch": ref}
 
+    # ---------- 烧制调度：合格品交回实际色片库存（按工单幂等） ----------
+    def receive_fired_pieces(self, work_order_id: str, color: str,
+                             qualified: int, recipe_id: Optional[str] = None,
+                             confirmed_tick: Optional[int] = None) -> Dict[str, Any]:
+        """把烧制合格片作为**新色片**加入本工坊色卡（可售 available）。
+
+        * 新片沿用色卡现价与既有售卖 / 报价 / 保留流程，不另建价格体系；
+        * 片号按 ``<ws>-<color>-fired-<工单>-<k>`` 确定性生成，同一工单的
+          入库重送 / 重启重放命中已有片号即幂等返回，绝不重复增加库存；
+        * ``qualified=0`` 不产生色片；色卡不存在则报错（工单登记时已校验
+          该颜色是工坊已有颜色）。
+        """
+        work_order_id = str(work_order_id)
+        card = self.store.data["color_cards"].get(color)
+        if card is None:
+            raise WorkshopError(
+                f"{self.name} 没有{color_cn(color)}色卡，无法接收入库工单 {work_order_id}")
+        pieces = card.setdefault("pieces", [])
+        prior = [p for p in pieces if p.get("work_order_id") == work_order_id]
+        if prior:
+            # 入库重送 / 重启后重复应用：返回原入库结果，不新增一片
+            rec = {"ws_id": self.ws_id, "work_order_id": work_order_id,
+                   "color": color, "qualified": len(prior),
+                   "piece_ids": [p["piece_id"] for p in prior],
+                   "duplicate": True, "tick": self.clock.now()}
+            self.store.event("fired_inbound_idempotent", ws=self.ws_id,
+                             work_order_id=work_order_id, color=color,
+                             piece_ids=rec["piece_ids"], tick=self.clock.now())
+            self.store.save()
+            return rec
+        if not isinstance(qualified, int) or isinstance(qualified, bool) or qualified < 0:
+            raise WorkshopError(f"工单 {work_order_id} 合格片数非法：{qualified!r}")
+        added: List[str] = []
+        now = self.clock.now() if confirmed_tick is None else int(confirmed_tick)
+        for k in range(1, qualified + 1):
+            pid = f"{self.ws_id}-{color}-fired-{work_order_id}-{k}"
+            pieces.append({
+                "piece_id": pid, "color": color, "status": "available",
+                "hold_id": None, "origin": "kiln_fired",
+                "work_order_id": work_order_id, "recipe_id": recipe_id,
+                "fired_confirmed_tick": now,
+                # 没有用料登记的新片不带 glaze_batch → 沿用既有“未追溯”规则
+            })
+            added.append(pid)
+        self.store.event("fired_pieces_received", ws=self.ws_id,
+                         work_order_id=work_order_id, color=color,
+                         recipe_id=recipe_id, qualified=qualified,
+                         piece_ids=added, tick=now)
+        self.store.save()
+        return {"ws_id": self.ws_id, "work_order_id": work_order_id,
+                "color": color, "qualified": qualified,
+                "piece_ids": added, "duplicate": False, "tick": now}
+
     # ---------- 租约清扫 ----------
     def sweep_expired(self) -> List[str]:
         now = self.clock.now()

@@ -1,0 +1,7 @@
+{"color": "blue", "glaze_batch": {"batch_no": "G-JIA-RAW", "key": "jia::G-JIA-RAW", "ws_id": "jia"}, "kind": "piece_glaze_attached", "piece_id": "jia-blue-1", "tick": 0, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-r6-sent", "quotes": [{"available": 1, "color": "blue", "price": 2, "quote_id": "q-jia-blue-1"}], "round_id": "app-r6-sent-r1", "tick": 0, "ws": "jia"}
+{"color": "blue", "commit_id": "app-r6-sent-r1", "created_tick": 0, "expires_tick": 80, "hold_id": "hold-jia-1", "kind": "reserve_committed", "order_id": "app-r6-sent", "piece_id": "jia-blue-1", "price_locked": 2, "replay": false, "ws": "jia"}
+{"color": "blue", "glaze_batch": {"batch_no": "G-JIA-RAW", "key": "jia::G-JIA-RAW", "ws_id": "jia"}, "hold_id": "hold-jia-1", "kind": "piece_handed_to_mailing", "order_id": "app-r6-sent", "parcel_id": "parcel-app-r6-sent-blue", "price_locked": 2, "tick": 0, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-r6-block", "quotes": [{"available": 0, "color": "blue", "price": 2, "quote_id": "q-jia-blue-2"}], "round_id": "app-r6-block-r1", "tick": 5, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-r6-late", "quotes": [{"available": 0, "color": "blue", "price": 2, "quote_id": "q-jia-blue-3"}], "round_id": "app-r6-late-r1", "tick": 12, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-r6-clean", "quotes": [{"available": 0, "color": "blue", "price": 2, "quote_id": "q-jia-blue-4"}], "round_id": "app-r6-clean-r1", "tick": 12, "ws": "jia"}

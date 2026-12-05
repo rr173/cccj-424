@@ -1,0 +1,11 @@
+{"color": "blue", "kind": "fired_pieces_received", "piece_ids": ["jia-blue-fired-WO-01-1", "jia-blue-fired-WO-01-2"], "qualified": 2, "recipe_id": "R-LOW", "tick": 9, "work_order_id": "WO-01", "ws": "jia"}
+{"color": "blue", "kind": "fired_pieces_received", "piece_ids": ["jia-blue-fired-WO-06-1"], "qualified": 1, "recipe_id": "R-LOW", "tick": 9, "work_order_id": "WO-06", "ws": "jia"}
+{"color": "blue", "kind": "fired_inbound_idempotent", "piece_ids": ["jia-blue-fired-WO-01-1", "jia-blue-fired-WO-01-2"], "tick": 9, "work_order_id": "WO-01", "ws": "jia"}
+{"color": "blue", "kind": "local_sale", "piece_id": "jia-blue-1", "tick": 9, "ws_id": "jia"}
+{"color": "blue", "kind": "local_sale", "piece_id": "jia-blue-2", "tick": 9, "ws_id": "jia"}
+{"kind": "quote_issued", "order_id": "app-s8-fired-retain", "quotes": [{"available": 3, "color": "blue", "price": 10, "quote_id": "q-jia-blue-1"}], "round_id": "app-s8-fired-retain-r1", "tick": 9, "ws": "jia"}
+{"color": "blue", "commit_id": "app-s8-fired-retain-r1", "created_tick": 9, "expires_tick": 89, "hold_id": "hold-jia-1", "kind": "reserve_committed", "order_id": "app-s8-fired-retain", "piece_id": "jia-blue-fired-WO-01-1", "price_locked": 10, "replay": false, "ws": "jia"}
+{"color": "blue", "glaze_batch": null, "hold_id": "hold-jia-1", "kind": "piece_handed_to_mailing", "order_id": "app-s8-fired-retain", "parcel_id": "parcel-app-s8-fired-retain-blue", "price_locked": 10, "tick": 9, "ws": "jia"}
+{"kind": "quote_issued", "order_id": "app-s8-original-trade", "quotes": [{"available": 2, "color": "blue", "price": 10, "quote_id": "q-jia-blue-2"}], "round_id": "app-s8-original-trade-r1", "tick": 10, "ws": "jia"}
+{"color": "blue", "commit_id": "app-s8-original-trade-r1", "created_tick": 10, "expires_tick": 90, "hold_id": "hold-jia-2", "kind": "reserve_committed", "order_id": "app-s8-original-trade", "piece_id": "jia-blue-fired-WO-01-2", "price_locked": 10, "replay": false, "ws": "jia"}
+{"color": "blue", "glaze_batch": null, "hold_id": "hold-jia-2", "kind": "piece_handed_to_mailing", "order_id": "app-s8-original-trade", "parcel_id": "parcel-app-s8-original-trade-blue", "price_locked": 10, "tick": 10, "ws": "jia"}

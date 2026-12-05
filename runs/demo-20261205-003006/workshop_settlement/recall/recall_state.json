@@ -1,0 +1,52 @@
+{
+  "batches": {
+    "jia::G-S7-RECALL": {
+      "key": "jia::G-S7-RECALL",
+      "owner_ws_id": "jia",
+      "batch_no": "G-S7-RECALL",
+      "kind": "raw",
+      "sources": [],
+      "registered_tick": 5,
+      "note": "剧本7：验证召回拦截片无收入、同单已寄兄弟片有收入"
+    }
+  },
+  "bindings": {
+    "jia@jia-blue-4": {
+      "piece_key": "jia@jia-blue-4",
+      "ws_id": "jia",
+      "piece_id": "jia-blue-4",
+      "batch_key": "jia::G-S7-RECALL",
+      "bound_tick": 5
+    }
+  },
+  "recalls": {
+    "R-S7-SETTLE": {
+      "recall_id": "R-S7-SETTLE",
+      "target_key": "jia::G-S7-RECALL",
+      "status": "effective",
+      "created_tick": 5,
+      "effective_tick": 5,
+      "scope_version": 1,
+      "scope_keys": [
+        "jia::G-S7-RECALL"
+      ],
+      "sync_state": "synced",
+      "last_sync_tick": 5,
+      "history": [
+        {
+          "tick": 5,
+          "event": "issued",
+          "target_key": "jia::G-S7-RECALL"
+        },
+        {
+          "tick": 5,
+          "event": "effective",
+          "scope": [
+            "jia::G-S7-RECALL"
+          ]
+        }
+      ]
+    }
+  },
+  "customers": {}
+}

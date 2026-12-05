@@ -1,0 +1,213 @@
+{
+  "batches": {
+    "jia::G-JIA-RAW": {
+      "key": "jia::G-JIA-RAW",
+      "owner_ws_id": "jia",
+      "batch_no": "G-JIA-RAW",
+      "kind": "raw",
+      "sources": [],
+      "registered_tick": 0,
+      "note": "问题批次：釉料检出质量缺陷，运营按召回编号指定"
+    },
+    "bing::G-BING-RAW": {
+      "key": "bing::G-BING-RAW",
+      "owner_ws_id": "bing",
+      "batch_no": "G-BING-RAW",
+      "kind": "raw",
+      "sources": [],
+      "registered_tick": 0,
+      "note": ""
+    },
+    "bing::G-BLEND-MIX": {
+      "key": "bing::G-BLEND-MIX",
+      "owner_ws_id": "bing",
+      "batch_no": "G-BLEND-MIX",
+      "kind": "blend",
+      "sources": [
+        {
+          "ws_id": "jia",
+          "batch_no": "G-JIA-RAW"
+        },
+        {
+          "ws_id": "bing",
+          "batch_no": "G-BING-RAW"
+        }
+      ],
+      "registered_tick": 0,
+      "note": "混批命中：丙将甲工坊问题原料与本坊原料混成"
+    },
+    "ding::G-DING-REPACK": {
+      "key": "ding::G-DING-REPACK",
+      "owner_ws_id": "ding",
+      "batch_no": "G-DING-REPACK",
+      "kind": "repack",
+      "sources": [
+        {
+          "ws_id": "bing",
+          "batch_no": "G-BLEND-MIX"
+        }
+      ],
+      "registered_tick": 0,
+      "note": "分装：丁由丙的混批分装（问题批次二层衍生）"
+    },
+    "ding::G-WHITE-CLEAN": {
+      "key": "ding::G-WHITE-CLEAN",
+      "owner_ws_id": "ding",
+      "batch_no": "G-WHITE-CLEAN",
+      "kind": "raw",
+      "sources": [],
+      "registered_tick": 0,
+      "note": ""
+    },
+    "yi::G-YI-WHITE-RAW": {
+      "key": "yi::G-YI-WHITE-RAW",
+      "owner_ws_id": "yi",
+      "batch_no": "G-YI-WHITE-RAW",
+      "kind": "raw",
+      "sources": [],
+      "registered_tick": 0,
+      "note": ""
+    },
+    "yi::G-YI-WHITE-RAW2": {
+      "key": "yi::G-YI-WHITE-RAW2",
+      "owner_ws_id": "yi",
+      "batch_no": "G-YI-WHITE-RAW2",
+      "kind": "raw",
+      "sources": [],
+      "registered_tick": 0,
+      "note": ""
+    },
+    "wu::G-WU-RAW": {
+      "key": "wu::G-WU-RAW",
+      "owner_ws_id": "wu",
+      "batch_no": "G-WU-RAW",
+      "kind": "raw",
+      "sources": [],
+      "registered_tick": 0,
+      "note": ""
+    },
+    "bing::G-BLEND-LATE": {
+      "key": "bing::G-BLEND-LATE",
+      "owner_ws_id": "bing",
+      "batch_no": "G-BLEND-LATE",
+      "kind": "blend",
+      "sources": [
+        {
+          "ws_id": "jia",
+          "batch_no": "G-JIA-RAW"
+        }
+      ],
+      "registered_tick": 12,
+      "note": "召回生效后新登记的衍生混批：按规则同样受召回约束"
+    }
+  },
+  "bindings": {
+    "jia@jia-blue-1": {
+      "piece_key": "jia@jia-blue-1",
+      "ws_id": "jia",
+      "piece_id": "jia-blue-1",
+      "batch_key": "jia::G-JIA-RAW",
+      "bound_tick": 0
+    },
+    "ding@ding-white-1": {
+      "piece_key": "ding@ding-white-1",
+      "ws_id": "ding",
+      "piece_id": "ding-white-1",
+      "batch_key": "ding::G-WHITE-CLEAN",
+      "bound_tick": 0
+    },
+    "bing@bing-blue-1": {
+      "piece_key": "bing@bing-blue-1",
+      "ws_id": "bing",
+      "piece_id": "bing-blue-1",
+      "batch_key": "bing::G-BLEND-MIX",
+      "bound_tick": 0
+    },
+    "ding@ding-white-2": {
+      "piece_key": "ding@ding-white-2",
+      "ws_id": "ding",
+      "piece_id": "ding-white-2",
+      "batch_key": "ding::G-DING-REPACK",
+      "bound_tick": 0
+    },
+    "yi@yi-white-1": {
+      "piece_key": "yi@yi-white-1",
+      "ws_id": "yi",
+      "piece_id": "yi-white-1",
+      "batch_key": "yi::G-YI-WHITE-RAW",
+      "bound_tick": 0
+    },
+    "yi@yi-white-2": {
+      "piece_key": "yi@yi-white-2",
+      "ws_id": "yi",
+      "piece_id": "yi-white-2",
+      "batch_key": "yi::G-YI-WHITE-RAW2",
+      "bound_tick": 0
+    },
+    "wu@wu-blue-1": {
+      "piece_key": "wu@wu-blue-1",
+      "ws_id": "wu",
+      "piece_id": "wu-blue-1",
+      "batch_key": "wu::G-WU-RAW",
+      "bound_tick": 0
+    },
+    "bing@bing-blue-2": {
+      "piece_key": "bing@bing-blue-2",
+      "ws_id": "bing",
+      "piece_id": "bing-blue-2",
+      "batch_key": "bing::G-BLEND-LATE",
+      "bound_tick": 12
+    }
+  },
+  "recalls": {
+    "R-GLAZE-2026-001": {
+      "recall_id": "R-GLAZE-2026-001",
+      "target_key": "jia::G-JIA-RAW",
+      "status": "effective",
+      "created_tick": 7,
+      "effective_tick": 7,
+      "scope_version": 2,
+      "scope_keys": [
+        "bing::G-BLEND-LATE",
+        "bing::G-BLEND-MIX",
+        "ding::G-DING-REPACK",
+        "jia::G-JIA-RAW"
+      ],
+      "sync_state": "synced",
+      "last_sync_tick": 12,
+      "history": [
+        {
+          "tick": 7,
+          "event": "issued",
+          "target_key": "jia::G-JIA-RAW"
+        },
+        {
+          "tick": 7,
+          "event": "effective",
+          "scope": [
+            "bing::G-BLEND-MIX",
+            "ding::G-DING-REPACK",
+            "jia::G-JIA-RAW"
+          ]
+        },
+        {
+          "tick": 12,
+          "event": "scope_expanded",
+          "version": 2,
+          "scope": [
+            "bing::G-BLEND-LATE",
+            "bing::G-BLEND-MIX",
+            "ding::G-DING-REPACK",
+            "jia::G-JIA-RAW"
+          ]
+        }
+      ]
+    }
+  },
+  "customers": {
+    "cust-wang": "王秀兰",
+    "cust-chen": "陈静",
+    "cust-sun": "孙磊",
+    "cust-zhao": "赵敏"
+  }
+}

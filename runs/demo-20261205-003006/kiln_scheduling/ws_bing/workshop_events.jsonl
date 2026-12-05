@@ -1,0 +1,5 @@
+{"color": "blue", "kind": "fired_pieces_received", "piece_ids": ["bing-blue-fired-WO-08-1"], "qualified": 1, "recipe_id": "R-HIGH", "tick": 9, "work_order_id": "WO-08", "ws": "bing"}
+{"color": "blue", "kind": "local_sale", "piece_id": "bing-blue-1", "tick": 9, "ws_id": "bing"}
+{"color": "blue", "kind": "local_sale", "piece_id": "bing-blue-fired-WO-08-1", "tick": 9, "ws_id": "bing"}
+{"kind": "quote_issued", "order_id": "app-s8-fired-retain", "quotes": [{"available": 0, "color": "blue", "price": 6, "quote_id": "q-bing-blue-1"}], "round_id": "app-s8-fired-retain-r1", "tick": 9, "ws": "bing"}
+{"kind": "quote_issued", "order_id": "app-s8-original-trade", "quotes": [{"available": 0, "color": "blue", "price": 6, "quote_id": "q-bing-blue-2"}], "round_id": "app-s8-original-trade-r1", "tick": 10, "ws": "bing"}

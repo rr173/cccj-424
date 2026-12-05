@@ -1,0 +1,166 @@
+==============================================================================
+共用窑炉烧制调度 · 端到端演示（停窑改排 / 旧指令迟到被拒 / 新指令开烧 / 合格片入库接入既有订样与本地售卖 / 重启恢复）
+运行目录：runs/firing-demo-20261205-002932
+==============================================================================
+[t=  0] ======================================================================
+[t=  0] 剧本8 共用窑炉烧制调度：3 窑 / 16 刻度 / 10 工单，三级优化排程
+[t=  0] t=0 已送出旧指令 FIRE-0002 的开炉请求 m-s8-old-b2-open（延迟投递，模拟迟到）
+[t=  2] 烧制调度服务已用同一状态目录重启（清除 0 条在途消息）：指令 5 条、确认 0 份持久保留
+[t=  9] 烧制调度服务已用同一状态目录重启（清除 0 条在途消息）：指令 5 条、确认 3 份持久保留
+[t=  9] 工坊 甲(jia) 已用同一状态目录重启：色卡 / 新入窑片库存 / 保留台账重建
+[t=  9] 工坊 乙(yi) 已用同一状态目录重启：色卡 / 新入窑片库存 / 保留台账重建
+[t=  9] 工坊 丁(ding) 已用同一状态目录重启：色卡 / 新入窑片库存 / 保留台账重建
+[t=  9] 邮政模拟确认实际寄出：parcel-app-s8-fired-retain-blue（蓝）
+[t=  9] 邮政模拟确认实际寄出：parcel-app-s8-fired-retain-white（白）
+[t= 10] 邮政模拟确认实际寄出：parcel-app-s8-original-trade-blue（蓝）
+[t= 10] 邮政模拟确认实际寄出：parcel-app-s8-original-trade-white（白）
+[t= 11] 剧本8 完成：停窑改排 / 旧指令迟到被拒 / 新指令开烧 / 合格片入库 / 新片进入订样与本地售卖 / 重启恢复全部举证
+  [32m[PASS][0m S8-01-config-limits  已登记 2 配方、3 窑（达上限）、10 张工单（≤12）、生产时段 16 刻度；工单颜色均属于各工坊现有色卡
+  [32m[PASS][0m S8-02-initial-optimum-objective  初始排程达到三级目标：按期片数 16（全部 16 片）、完工和 48、4 个炉次全部工单排入；序列 [[0, 'K2', ['WO-01', 'WO-02', 'WO-03', 'WO-05']], [0, 'K3', ['WO-07', 'WO-08']], [2, 'K1', ['WO-04', 'WO-06']], [3, 'K2', ['WO-09', 'WO-10']]]
+  [32m[PASS][0m S8-03-initial-plan-recomputable  以 plan 快照输入独立重跑优化器，片数 / 完工和 / 字典序序列完全一致
+  [32m[PASS][0m S8-04-A-multi-workshop-combined-load  主炉次 FIRE-0001：K2 t=[0,3) R-LOW，合烧甲/乙/丁三家同配方工单 ['WO-01', 'WO-02', 'WO-03', 'WO-05']，合计 8 片 ≤ 容量 8
+  [32m[PASS][0m S8-05-A-opened-once-at-designated-tick  t=0 凭有效指令 FIRE-0001 开炉，实际占窑 [0,3)（满 R-LOW 时长 3）
+  [32m[PASS][0m S8-06-open-idempotent-resend  成功指令 FIRE-0001 重送返回原开炉结果（duplicate=True，opened_tick 仍为 0）；审计中 FIRE-0001 的 firing_opened 事件恰有 1 条，一次开炉只发生一次
+  [32m[PASS][0m S8-07-shutdown-overlapping-started-load-rejected  K2 [1,2) 与已开炉 FIRE-0001 [0,3) 重叠，停窑登记被拒绝且不落台账：停窑区间 [1,2) 与 K2 已开炉次 ['FIRE-0001'] 的烧制区间重叠，拒绝登记
+  [32m[PASS][0m S8-08-main-shutdown-accepted-half-open  K3 停窑区间 [1,4)（首端计入、末端不计）受理；它只压尚未开炉的 FIRE-0002 [0,5)，与已开炉 FIRE-0001 不同窑且不重叠
+  [32m[PASS][0m S8-09-replan-reuses-unchanged-instruction  改排后炉次 FIRE-0003（K1 [2,5)，工单 WO-04/WO-06）完全未变，继续使用原指令
+  [32m[PASS][0m S8-10-replan-supersedes-changed-old-instructions  停窑迫使 FIRE-0002 改窑（K3→K2），且其工单与 FIRE-0004 的工单合并改组合：旧指令 FIRE-0002/FIRE-0004 均作废并指向新指令 FIRE-0005（K2 [3,8)，四张高温工单合计 6 片 ≤ 容量 8）
+  [32m[PASS][0m S8-11-replan-optimal-under-shutdown-and-fixed-A  以 rev2 快照（含已开炉 FIRE-0001 硬约束与 K3 停窑）独立复算一致：可改排工单 8 片全部按期、完工和 42
+  [32m[PASS][0m S8-12-C-opened-at-designated-tick  t=2 按原指令 FIRE-0003 准时开炉（K1 [2,5)）
+  [32m[PASS][0m S8-13-late-old-instruction-rejected  先发的旧指令 FIRE-0002 请求迟到投递，调度服务按实际受理顺序（停窑改排已落账）拒绝：指令 FIRE-0002 已在第 1 版后排程中失效（状态 superseded，新指令 FIRE-0005），不能再开炉
+  [32m[PASS][0m S8-14-firing-restart-preserves-instructions  烧制调度服务用同一 firing/ 目录重启：已开炉 / 作废 / 待开指令全部重建，逻辑时钟停在 t=2 未倒退
+  [32m[PASS][0m S8-15-new-B-opened-via-bus-lost-receipt-then-duplicate  t=3 按新指令 FIRE-0005 开烧（[3,8)）；首次回执经阻断链路丢失（blocked 审计 1 条），解除后重送返回原结果（duplicate=True，opened_tick=3）
+  [32m[PASS][0m S8-16-success-instruction-resend-queries-original  成功指令的直接重送同样查到原开炉结果；一次开炉仅一次，总线 / 直连两条重送路径都幂等
+  [32m[PASS][0m S8-17-confirm-all-loads-qualified-matrix  三炉均在烧满配方时长后于 t=9 一次性确认各工单合格片数；WO-04 合格 0（不入库）、WO-02 三片确认两合格（缺陷片不计库存）
+  [32m[PASS][0m S8-18-confirmation-idempotent-and-change-rejected  同一炉次相同结果重复提交返回原确认；把 WO-02 合格数 2 改报为 3 被 ConfirmationConflict 拒绝（改报数量须拒绝）
+  [32m[PASS][0m S8-19-qualified-pieces-entered-workshop-inventory  只有实际确认的 14 片合格品进入各工坊真实色卡：{'jia': 3, 'yi': 3, 'bing': 1, 'ding': 5, 'wu': 2}；新片带 work_order_id / recipe 溯源，片号按工单确定性生成
+  [32m[PASS][0m S8-20-restart-recovery-and-inbound-idempotency  烧制服务与甲/乙/丁工坊分别重启后：3 份完工确认、10 张工单入库台账均可查；重启后重复确认返回原结果，WO-01 入库重送命中同两片、不增库存
+  [32m[PASS][0m S8-21-new-piece-bought-by-local-customer  新烧制片 yi-white-fired-WO-02-1 按乙工坊色卡现价 8 元被本地顾客买走（复用既有 control_local_sale 售卖流程）
+  [32m[PASS][0m S8-22-sold-new-piece-cannot-be-resold  已 sold_local 的新片再次本地购买被工坊拒绝，不会重新可售
+  [32m[PASS][0m S8-23-clearing-and-pricing-choreography  9 片竞争库存（含甲/乙/丙/戊原有色片与新片）被本地顾客买走；丁白按既有改价流程 2→30（改价不改任何历史锁定）
+  [32m[PASS][0m S8-24-existing-order-flow-reserves-fired-pieces  既有双色订样流程选出 甲蓝@10 + 乙白@8=18，且实际保留的正是新烧制片 jia-blue-fired-WO-01-1 与 yi-white-fired-WO-02-2
+  [32m[PASS][0m S8-25-fired-pieces-shipped-and-completed-untraced  两片新烧制色片经既有保留→交接→寄出确认完成订样；无用料登记故包裹 glaze_batch 为空，按现有未追溯规则处理；客户通知序列完整
+  [32m[PASS][0m S8-26-second-order-uses-original-and-fired-together  丁白改回 2 元后，第二张订样单选中 新甲蓝 jia-blue-fired-WO-01-2@10 + 原有丁白 ding-white-1@2 = 12，新片与原有色片同流程交易
+  [32m[PASS][0m S8-27-original-pieces-still-trade-after-restart  各方重启后原有色片照常交易：ding-white-1 经订样寄出完成，ding-white-3 被本地顾客买走；烧制新片与原有片共用同一套定价 / 库存 / 履约
+  [32m[PASS][0m S8-28-artifacts-report-and-ledger  已落盘 firing_report.json（阶段快照 + 规定剧情节点）与 firing_ledger.txt（中文调度核对单）；全部规定剧情节点成立
+  [32m[PASS][0m V01-terminal-conclusion:app-s8-fired-retain  status=COMPLETED conclusion=有
+  [32m[PASS][0m V01-terminal-conclusion:app-s8-original-trade  status=COMPLETED conclusion=有
+  [32m[PASS][0m V02-no-single-color-commit  双色整体承诺通知 2 条；违规 0 条 []
+  [32m[PASS][0m V15-customer-terminal-notice:app-s8-fired-retain  status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']
+  [32m[PASS][0m V15-customer-terminal-notice:app-s8-original-trade  status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']
+  [32m[PASS][0m V03-both-parcels-sent:app-s8-fired-retain  mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}
+  [32m[PASS][0m V04-locked-total-and-prices:app-s8-fired-retain  承诺总价 18，明细核对 通过
+  [32m[PASS][0m V03-both-parcels-sent:app-s8-original-trade  mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}
+  [32m[PASS][0m V04-locked-total-and-prices:app-s8-original-trade  承诺总价 12，明细核对 通过
+  [32m[PASS][0m V05-same-round-quotes:app-s8-fired-retain:lock-app-s8-fired-retain-r1  锁定轮次 app-s8-fired-retain-r1；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-s8-fired-retain  共同区间 [9,89]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-s8-fired-retain  甲/blue 锁 10 （锁时有效价 10，现价 10）；乙/white 锁 8 （锁时有效价 8，现价 8）
+  [32m[PASS][0m V08-selection-optimal:app-s8-fired-retain:app-s8-fired-retain-r1  重算最优 total=18 key=('甲', '乙')；锁定组合 total=18 sig=[('blue', 'jia', 10), ('white', 'yi', 8)]
+  [32m[PASS][0m V05-same-round-quotes:app-s8-original-trade:lock-app-s8-original-trade-r1  锁定轮次 app-s8-original-trade-r1；跨轮/缺失 quote=[]
+  [32m[PASS][0m V06-real-common-interval:app-s8-original-trade  共同区间 [10,90]（tick）；双保留证据 一致
+  [32m[PASS][0m V07-price-lock-immune-to-reversal:app-s8-original-trade  甲/blue 锁 10 （锁时有效价 10，现价 10）；丁/white 锁 2 （锁时有效价 2，现价 2）
+  [32m[PASS][0m V08-selection-optimal:app-s8-original-trade:app-s8-original-trade-r1  重算最优 total=12 key=('甲', '丁')；锁定组合 total=12 sig=[('blue', 'jia', 10), ('white', 'ding', 2)]
+  [32m[PASS][0m V09-replay-old-reply-rejected  本剧本未注入旧报价回复重放（跳过；非报价类重放另由对应幂等不变量覆盖）
+  [32m[PASS][0m V11-workshops-always-quote-when-reachable  已投递报价请求 10 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []
+  [32m[PASS][0m V12-mailing-sqlite-persistent  mail.db 包裹 4，已寄出 4，完成单需确认色片 4
+  [32m[PASS][0m V13-message-audit-no-handler-errors  审计消息 142 条（send 72）；处理器错误 0
+  [32m[PASS][0m V21-firing-current-loads-legal-nonoverlapping  当前有效炉次 3 个（issued/opened）；容量 / 配方 / 工单窗 / 停窑与同窑互斥全部核对；违规 []
+  [32m[PASS][0m V22-firing-plan-recomputed-optimal-and-instructions-reconciled  复算最优 pieces=8 comp=42 与 rev2 快照一致；序列 [[2, 'K1', ['WO-04', 'WO-06']], [3, 'K2', ['WO-07', 'WO-08', 'WO-09', 'WO-10']]]；plan 指令身份对账一致（未变复用 / 改排作废）
+  [32m[PASS][0m V23-firing-confirmation-inventory-conservation-idempotent  确认合格合计 14 片 = 各工坊色卡按工单溯源 14 片；确认单 3 份、开炉审计 3 条；违规 []
+
+剧本小结：52/52 条校验通过
+
+==============================================================================
+共用窑炉烧制调度台（当前刻度 t=11，生产时段 [0,16)，排程版本 rev=2）
+==============================================================================
+
+【窑炉】
+  K1 一号窑：容量 6 片；可烧配方 R-LOW
+  K2 二号窑：容量 8 片；可烧配方 R-LOW, R-HIGH
+  K3 三号窑：容量 4 片；可烧配方 R-HIGH
+
+【配方】
+  R-HIGH：固定烧制时长 5 刻度
+  R-LOW：固定烧制时长 3 刻度
+
+【停窑区间（半开 [起,止)）】
+  SD-S8-K3-MAIN K3 [1,4)
+
+【工单】
+  WO-01：工坊 jia / blue（现有色 blue） 配方 R-LOW 2 片 最早 0 最迟 12 状态 confirmed
+  WO-02：工坊 yi / white（现有色 white） 配方 R-LOW 3 片 最早 0 最迟 10 状态 confirmed
+  WO-03：工坊 ding / white（现有色 white） 配方 R-LOW 2 片 最早 0 最迟 12 状态 confirmed
+  WO-04：工坊 bing / blue（现有色 blue） 配方 R-LOW 1 片 最早 2 最迟 14 状态 confirmed
+  WO-05：工坊 ding / white（现有色 white） 配方 R-LOW 1 片 最早 0 最迟 8 状态 confirmed
+  WO-06：工坊 jia / blue（现有色 blue） 配方 R-LOW 1 片 最早 1 最迟 15 状态 confirmed
+  WO-07：工坊 wu / blue（现有色 blue） 配方 R-HIGH 2 片 最早 0 最迟 15 状态 confirmed
+  WO-08：工坊 bing / blue（现有色 blue） 配方 R-HIGH 1 片 最早 0 最迟 12 状态 confirmed
+  WO-09：工坊 yi / white（现有色 white） 配方 R-HIGH 1 片 最早 3 最迟 16 状态 confirmed
+  WO-10：工坊 ding / white（现有色 white） 配方 R-HIGH 2 片 最早 0 最迟 14 状态 confirmed
+
+【当前仍可执行的排程（指令）】
+  FIRE-0001 [已开炉] K2 t=0→3（R-LOW ×3）工单 WO-01,WO-02,WO-03,WO-05 合计 8 片
+  FIRE-0003 [已开炉] K1 t=2→5（R-LOW ×3）工单 WO-04,WO-06 合计 2 片
+  FIRE-0005 [已开炉] K2 t=3→8（R-HIGH ×5）工单 WO-07,WO-08,WO-09,WO-10 合计 6 片
+  优化目标：按期片数 8（最大）；完工时刻之和 42（最小）；字典序序列 [[2, 'K1', ['WO-04', 'WO-06']], [3, 'K2', ['WO-07', 'WO-08', 'WO-09', 'WO-10']]]
+  未排入工单：无
+  本次作废旧指令：
+    FIRE-0002（K3 t=0，工单 WO-07,WO-08） → 替换为 FIRE-0005
+    FIRE-0004（K2 t=3，工单 WO-09,WO-10） → 替换为 FIRE-0005
+
+【完工确认与入库】
+  WO-01 → 工坊 jia blue：合格 2 片入库；色片 jia-blue-fired-WO-01-1, jia-blue-fired-WO-01-2
+  WO-02 → 工坊 yi white：合格 2 片入库；色片 yi-white-fired-WO-02-1, yi-white-fired-WO-02-2
+  WO-03 → 工坊 ding white：合格 2 片入库；色片 ding-white-fired-WO-03-1, ding-white-fired-WO-03-2
+  WO-04 → 工坊 bing blue：合格 0 片入库；色片 （零合格）
+  WO-05 → 工坊 ding white：合格 1 片入库；色片 ding-white-fired-WO-05-1
+  WO-06 → 工坊 jia blue：合格 1 片入库；色片 jia-blue-fired-WO-06-1
+  WO-07 → 工坊 wu blue：合格 2 片入库；色片 wu-blue-fired-WO-07-1, wu-blue-fired-WO-07-2
+  WO-08 → 工坊 bing blue：合格 1 片入库；色片 bing-blue-fired-WO-08-1
+  WO-09 → 工坊 yi white：合格 1 片入库；色片 yi-white-fired-WO-09-1
+  WO-10 → 工坊 ding white：合格 2 片入库；色片 ding-white-fired-WO-10-1, ding-white-fired-WO-10-2
+==============================================================================
+
+【交易衔接】
+{
+  "order_retain_fired": {
+    "order_id": "app-s8-fired-retain",
+    "status": "COMPLETED",
+    "total": 18,
+    "pieces": [
+      "jia-blue-fired-WO-01-1",
+      "yi-white-fired-WO-02-2"
+    ],
+    "notices": [
+      "application_received",
+      "promised_both",
+      "completed"
+    ]
+  },
+  "order_original_mix": {
+    "order_id": "app-s8-original-trade",
+    "status": "COMPLETED",
+    "total": 12,
+    "pieces": [
+      "ding-white-1",
+      "jia-blue-fired-WO-01-2"
+    ]
+  },
+  "new_piece_local_sale": "yi-white-fired-WO-02-1",
+  "original_local_sale_after_restart": "ding-white-3",
+  "clearing_local_sales": [
+    "bing-blue-1",
+    "bing-blue-fired-WO-08-1",
+    "wu-blue-1",
+    "wu-blue-fired-WO-07-1",
+    "wu-blue-fired-WO-07-2",
+    "jia-blue-1",
+    "jia-blue-2",
+    "yi-white-1",
+    "yi-white-2"
+  ]
+}
+
+结构化产物：runs/firing-demo-20261205-002932/kiln_scheduling/firing_report.json、runs/firing-demo-20261205-002932/kiln_scheduling/firing_ledger.txt
+后端操作示例：python3 -m pottery.cli firing query --dir runs/firing-demo-20261205-002932/kiln_scheduling
+总体结论：[32m烧制调度演示全部校验通过[0m

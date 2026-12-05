@@ -1,0 +1,16 @@
+{
+  "horizon": 16,
+  "tick": 0,
+  "seq": 0,
+  "kilns": {},
+  "recipes": {},
+  "shutdowns": {},
+  "orders": {},
+  "loads": {},
+  "instructions_seq": 0,
+  "shutdown_seq": 0,
+  "plan_rev": 0,
+  "current_plan": null,
+  "confirmations": {},
+  "inventory_receipts": {}
+}

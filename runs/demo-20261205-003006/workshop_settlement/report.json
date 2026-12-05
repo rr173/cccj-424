@@ -1,0 +1,443 @@
+{
+  "name": "workshop_settlement",
+  "title": "剧本7 · 工坊货款结算：寄出收入原锁定价 / 退款 FIFO 抵扣 / 同工坊两笔在途付款期间退款 / 银行部分到账回执丢失 / 双端重启对账 / 新收入继续结转欠款",
+  "ok": true,
+  "error": null,
+  "checks": [
+    {
+      "check_id": "S7-01-first-sent-parcels-become-revenue-at-locked-price",
+      "ok": true,
+      "detail": "O1 组合 [('jia', 'blue', 10), ('ding', 'white', 1)] 双片寄出；结算首次确认收入 R1(甲蓝)=10、W1(丁白)=1（取 mail.db 原锁定价）"
+    },
+    {
+      "check_id": "S7-02-second-ingest-idempotent-and-second-jia-revenue",
+      "ok": true,
+      "detail": "第二次入账新增 R2(甲蓝)=10、W2(丁白)=1，已入账 R1/W1 幂等跳过 （skipped=2）；R1 原收入仍为 10"
+    },
+    {
+      "check_id": "S7-02b-revenue-acceptance-order-r1-before-r2",
+      "ok": true,
+      "detail": "甲收入受理序 R1=#1 早于 R2=#3"
+    },
+    {
+      "check_id": "S7-03-bank-account-funded",
+      "ok": true,
+      "detail": "独立银行 bank.db 账户余额 9 元"
+    },
+    {
+      "check_id": "S7-04-p1-arranged-12-fifo-r1-full-plus-r2-partial",
+      "ok": true,
+      "detail": "P1 上限12、可支付余额20（R1=10+R2=10，未抵扣）→ 安排12；原分配 [('blue', 10), ('blue', 2)]；受理即固定并预留（R1=10、R2 预留2）"
+    },
+    {
+      "check_id": "S7-05-p2-arranged-8-against-earliest-remaining-and-two-inflight",
+      "ok": true,
+      "detail": "P2 上限10 但最早剩余收入只有 R2 的 8（R1 已被 P1 预留）→ 安排8；同工坊 P1/P2 两笔在途并存，甲 20 元收入全部处于在途预留，可支付余额 0"
+    },
+    {
+      "check_id": "S7-06-no-balance-payment-rejected-without-partial-accounts",
+      "ok": true,
+      "detail": "余额为 0 时第三笔付款被拒（工坊 jia 当前可支付余额为 0（收入均已抵扣/在途/到账）；付款 PAY-S7-EMPTY 不予受理，未留下任何账目）；不建单、不占受理序、不改预留，拒绝不留部分账目"
+    },
+    {
+      "check_id": "S7-07-refund-during-two-inflight-payments-carries-outstanding",
+      "ok": true,
+      "detail": "两笔在途付款占用全部自由收入期间，RF-S7-1（原包裹 R2，10 元=其收入上限）无合格收入可抵扣 → 全额结转；已安排付款的金额与逐包裹分配不被退款改写，在途金额不被当成可用款"
+    },
+    {
+      "check_id": "S7-08-refund-validation-idempotency-and-conflict",
+      "ok": true,
+      "detail": "退款金额须正整数；同一包裹累计退款≤收入（R1=10 登 11 被拒）；无收入包裹不能退款；同退款号不同内容冲突；同内容重送幂等"
+    },
+    {
+      "check_id": "S7-09-payment-id-conflict-and-idempotent-resend",
+      "ok": true,
+      "detail": "同付款号改上限被 PaymentIdConflict 拒绝；同内容重送返回原安排（不重新分配）；当前付款台账 ['PAY-S7-1', 'PAY-S7-2']（被拒的 PAY-S7-EMPTY 未建单）"
+    },
+    {
+      "check_id": "S7-10-p1-bank-partial-paid-9-and-receipt-lost",
+      "ok": true,
+      "detail": "银行按 min(安排12, 余额9) 出款 9（部分到账）并落 bank.db；bank_pay_reply 被链路阻断 1 条（回执丢失）；结算侧 P1 仍显示在途、未拆到账，预留不动"
+    },
+    {
+      "check_id": "S7-11-bank-restart-persists-result-and-resend-no-second-debit",
+      "ok": true,
+      "detail": "银行进程 kill/重启后同一 bank.db 中 P1 最终结果（出款9）仍在；重送同一付款编号返回原结果且 duplicate，账户不二次扣款；银行付款单 ['PAY-S7-1']"
+    },
+    {
+      "check_id": "S7-12-p2-partial-7-of-8-arrival-split-and-shortfall-offsets-refund",
+      "ok": true,
+      "detail": "P2 银行出款 min(8,7)=7；按原分配序 R2 实际到账 7；释放 1 元短款（P1 仍在途，其 R2 的 2 份额继续预留）；自由的 1 元按 FIFO 抵扣 RF，RF 已收回 1、尚欠 9，逐笔链接 OL-000001"
+    },
+    {
+      "check_id": "S7-13-settlement-restart-rebuilds-arrangements-and-refund-links",
+      "ok": true,
+      "detail": "结算服务用同一 settlement/ 快照重启：P1 原安排/逐包裹分配仍在且显示在途，RF 已抵扣关系（R2=1）重建"
+    },
+    {
+      "check_id": "S7-14-reconcile-applies-lost-p1-result-in-original-allocation-order",
+      "ok": true,
+      "detail": "恢复通信后 bank_query 对账补落 P1 唯一结果 9：按原分配顺序 R1 到账9（短款1释放→抵扣RF）、R2 到账0（2份额释放→抵扣RF）；收敛后 RF 累计收回 4、尚欠 6；链接顺序 R2=1(P2短款) → R1=1 → R2=2(P1短款)"
+    },
+    {
+      "check_id": "S7-15-duplicate-receipt-and-result-application-idempotent",
+      "ok": true,
+      "detail": "重放 P1 的 bank_query_reply 并重复应用同一最终结果：幂等无二次拆分、无新增抵扣链接（仍 3 条），在途付款不会因回执重复而重复到账"
+    },
+    {
+      "check_id": "S7-16-price-change-does-not-rewrite-original-revenue",
+      "ok": true,
+      "detail": "甲现价已改 8、O3 锁 R3=8；但 R1/R2 结算收入与 mail.db 锁定价仍为 10，后来改价不改写原收入"
+    },
+    {
+      "check_id": "S7-17-new-revenue-continues-offset-outstanding-refund",
+      "ok": true,
+      "detail": "恢复对账后新收入 R3=8 入账，按 FIFO 继续抵扣 RF 剩余 6 → 退款 10 元全部收回；R3 余 2 元为可用；逐笔抵扣链 4 对完整保留"
+    },
+    {
+      "check_id": "S7-18-jia-final-ledger-identities-and-totals",
+      "ok": true,
+      "detail": "甲最终：收入28=抵扣10+到账16+可用2（R1: 抵1+到9；R2: 抵3+到7；R3: 抵6+可用2）；所有在途已结清"
+    },
+    {
+      "check_id": "S7-20-recalled-unshipped-piece-no-revenue-but-shipped-sibling-earns",
+      "ok": true,
+      "detail": "O4 组合 [('jia', 'blue', 8), ('ding', 'white', 1)]，蓝片 jia-blue-4 命中召回被闸门拦截（recall_blocked），订单 RECALL_INTERCEPTED、9 元锁价不变；蓝片未确认寄出→结算无收入；同单丁白 parcel-app-s7-recall-white 已寄出→丁工坊收入 1 元（本次入账 1 笔）"
+    },
+    {
+      "check_id": "S7-19-historical-revenue-immune-to-later-price-change",
+      "ok": true,
+      "detail": "甲蓝在 O3 后改 8、O4 后再改 99；历史收入 R1/R2/R3 仍为 10/10/8，丁 W1..W4 仍各为 1（后来改价不改写原收入）"
+    },
+    {
+      "check_id": "S7-21-ding-workshop-payment-fifo-full-arrival-and-isolation",
+      "ok": true,
+      "detail": "丁工坊 W1..W4 各1元；PAY-DING-1 上限3 按最早收入分配 ['parcel-app-s7-r1-white', 'parcel-app-s7-r2-white', 'parcel-app-s7-r3-white']，银行余额充足全额出款3并逐片到账；W4=1 留可用；丁视图不含甲的退款/付款（工坊台账按 ws_id 隔离）"
+    },
+    {
+      "check_id": "S7-22-bank-ledger-conservation-and-one-result-per-payment",
+      "ok": true,
+      "detail": "银行注资合计 26=9+7+10；出款合计 19=9+7+3；账户余额 7；三个付款编号各只有一条最终记账（重送只增 duplicate_count）"
+    },
+    {
+      "check_id": "S7-23-settlement-snapshot-and-audit-persisted",
+      "ok": true,
+      "detail": "settlement_state.json 含 7 笔收入/1 笔退款/3 笔付款/4 条抵扣链接；settlement_events.jsonl 与 bank/bank.db 均落盘"
+    },
+    {
+      "check_id": "V01-terminal-conclusion:app-s7-r1",
+      "ok": true,
+      "detail": "status=COMPLETED conclusion=有"
+    },
+    {
+      "check_id": "V01-terminal-conclusion:app-s7-r2",
+      "ok": true,
+      "detail": "status=COMPLETED conclusion=有"
+    },
+    {
+      "check_id": "V01-terminal-conclusion:app-s7-r3",
+      "ok": true,
+      "detail": "status=COMPLETED conclusion=有"
+    },
+    {
+      "check_id": "V01-terminal-conclusion:app-s7-recall",
+      "ok": true,
+      "detail": "status=RECALL_INTERCEPTED conclusion=有"
+    },
+    {
+      "check_id": "V02-no-single-color-commit",
+      "ok": true,
+      "detail": "双色整体承诺通知 4 条；违规 0 条 []"
+    },
+    {
+      "check_id": "V15-customer-terminal-notice:app-s7-r1",
+      "ok": true,
+      "detail": "status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']"
+    },
+    {
+      "check_id": "V15-customer-terminal-notice:app-s7-r2",
+      "ok": true,
+      "detail": "status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']"
+    },
+    {
+      "check_id": "V15-customer-terminal-notice:app-s7-r3",
+      "ok": true,
+      "detail": "status=COMPLETED 期望通知 completed，实际 kinds=['application_received', 'promised_both', 'completed']"
+    },
+    {
+      "check_id": "V15-customer-terminal-notice:app-s7-recall",
+      "ok": true,
+      "detail": "status=RECALL_INTERCEPTED 期望通知 conclusion_recall_intercepted，实际 kinds=['application_received', 'promised_both', 'conclusion_recall_intercepted']"
+    },
+    {
+      "check_id": "V03-both-parcels-sent:app-s7-r1",
+      "ok": true,
+      "detail": "mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}"
+    },
+    {
+      "check_id": "V04-locked-total-and-prices:app-s7-r1",
+      "ok": true,
+      "detail": "承诺总价 11，明细核对 通过"
+    },
+    {
+      "check_id": "V03-both-parcels-sent:app-s7-r2",
+      "ok": true,
+      "detail": "mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}"
+    },
+    {
+      "check_id": "V04-locked-total-and-prices:app-s7-r2",
+      "ok": true,
+      "detail": "承诺总价 11，明细核对 通过"
+    },
+    {
+      "check_id": "V03-both-parcels-sent:app-s7-r3",
+      "ok": true,
+      "detail": "mail.db 中 2 个包裹，状态={'blue': 'sent', 'white': 'sent'}"
+    },
+    {
+      "check_id": "V04-locked-total-and-prices:app-s7-r3",
+      "ok": true,
+      "detail": "承诺总价 9，明细核对 通过"
+    },
+    {
+      "check_id": "V05-same-round-quotes:app-s7-r1:lock-app-s7-r1-r1",
+      "ok": true,
+      "detail": "锁定轮次 app-s7-r1-r1；跨轮/缺失 quote=[]"
+    },
+    {
+      "check_id": "V06-real-common-interval:app-s7-r1",
+      "ok": true,
+      "detail": "共同区间 [0,80]（tick）；双保留证据 一致"
+    },
+    {
+      "check_id": "V07-price-lock-immune-to-reversal:app-s7-r1",
+      "ok": true,
+      "detail": "甲/blue 锁 10 （锁时有效价 10，现价 99）；丁/white 锁 1 （锁时有效价 1，现价 1）"
+    },
+    {
+      "check_id": "V08-selection-optimal:app-s7-r1:app-s7-r1-r1",
+      "ok": true,
+      "detail": "重算最优 total=11 key=('甲', '丁')；锁定组合 total=11 sig=[('blue', 'jia', 10), ('white', 'ding', 1)]"
+    },
+    {
+      "check_id": "V05-same-round-quotes:app-s7-r2:lock-app-s7-r2-r1",
+      "ok": true,
+      "detail": "锁定轮次 app-s7-r2-r1；跨轮/缺失 quote=[]"
+    },
+    {
+      "check_id": "V06-real-common-interval:app-s7-r2",
+      "ok": true,
+      "detail": "共同区间 [3,83]（tick）；双保留证据 一致"
+    },
+    {
+      "check_id": "V07-price-lock-immune-to-reversal:app-s7-r2",
+      "ok": true,
+      "detail": "甲/blue 锁 10 （锁时有效价 10，现价 99）；丁/white 锁 1 （锁时有效价 1，现价 1）"
+    },
+    {
+      "check_id": "V08-selection-optimal:app-s7-r2:app-s7-r2-r1",
+      "ok": true,
+      "detail": "重算最优 total=11 key=('甲', '丁')；锁定组合 total=11 sig=[('blue', 'jia', 10), ('white', 'ding', 1)]"
+    },
+    {
+      "check_id": "V05-same-round-quotes:app-s7-r3:lock-app-s7-r3-r1",
+      "ok": true,
+      "detail": "锁定轮次 app-s7-r3-r1；跨轮/缺失 quote=[]"
+    },
+    {
+      "check_id": "V06-real-common-interval:app-s7-r3",
+      "ok": true,
+      "detail": "共同区间 [4,84]（tick）；双保留证据 一致"
+    },
+    {
+      "check_id": "V07-price-lock-immune-to-reversal:app-s7-r3",
+      "ok": true,
+      "detail": "甲/blue 锁 8 （锁时有效价 8，现价 99）；丁/white 锁 1 （锁时有效价 1，现价 1）"
+    },
+    {
+      "check_id": "V08-selection-optimal:app-s7-r3:app-s7-r3-r1",
+      "ok": true,
+      "detail": "重算最优 total=9 key=('甲', '丁')；锁定组合 total=9 sig=[('blue', 'jia', 8), ('white', 'ding', 1)]"
+    },
+    {
+      "check_id": "V05-same-round-quotes:app-s7-recall:lock-app-s7-recall-r1",
+      "ok": true,
+      "detail": "锁定轮次 app-s7-recall-r1；跨轮/缺失 quote=[]"
+    },
+    {
+      "check_id": "V06-real-common-interval:app-s7-recall",
+      "ok": true,
+      "detail": "共同区间 [5,85]（tick）；双保留证据 一致"
+    },
+    {
+      "check_id": "V07-price-lock-immune-to-reversal:app-s7-recall",
+      "ok": true,
+      "detail": "甲/blue 锁 8 （锁时有效价 8，现价 99）；丁/white 锁 1 （锁时有效价 1，现价 1）"
+    },
+    {
+      "check_id": "V08-selection-optimal:app-s7-recall:app-s7-recall-r1",
+      "ok": true,
+      "detail": "重算最优 total=9 key=('甲', '丁')；锁定组合 total=9 sig=[('blue', 'jia', 8), ('white', 'ding', 1)]"
+    },
+    {
+      "check_id": "V09-replay-old-reply-rejected",
+      "ok": true,
+      "detail": "本剧本未注入旧报价回复重放（跳过；非报价类重放另由对应幂等不变量覆盖）"
+    },
+    {
+      "check_id": "V11-workshops-always-quote-when-reachable",
+      "ok": true,
+      "detail": "已投递报价请求 8 条，全部收到回复；链路阻断丢弃报价请求 0 条（恢复后重发）；未回复 []"
+    },
+    {
+      "check_id": "V12-mailing-sqlite-persistent",
+      "ok": true,
+      "detail": "mail.db 包裹 8，已寄出 7，完成单需确认色片 6"
+    },
+    {
+      "check_id": "V13-message-audit-no-handler-errors",
+      "ok": true,
+      "detail": "审计消息 234 条（send 118）；处理器错误 0"
+    },
+    {
+      "check_id": "V14-recall-batch-graph-integrity",
+      "ok": true,
+      "detail": "登记批次 1、绑定 1、召回 1；来源缺失/键不一致 []"
+    },
+    {
+      "check_id": "V14-recall-piece-binding-mirror",
+      "ok": true,
+      "detail": "片绑定 1 条；台账与工坊色卡镜像不一致 []"
+    },
+    {
+      "check_id": "V14-recall-id-targets-registered",
+      "ok": true,
+      "detail": "召回单 ['R-S7-SETTLE']；目标未登记 []"
+    },
+    {
+      "check_id": "V16-recall-disposition-authority:R-S7-SETTLE",
+      "ok": true,
+      "detail": "范围 1 批；命中包裹 1（已寄出 0 需通知 / 未寄出 1 已拦截）；分类/标记异常 []；寄出端缺持久化范围键 []"
+    },
+    {
+      "check_id": "V17-settlement-revenue-from-sent-parcels-once-at-locked-price",
+      "ok": true,
+      "detail": "结算收入 7 笔，mail.db sent 包裹 7 个；违规 []；未入账 sent 包裹 []"
+    },
+    {
+      "check_id": "V18-settlement-ledger-conservation-and-fifo",
+      "ok": true,
+      "detail": "收入 7 / 退款 1 / 付款 3 / 抵扣链接 4；账目异常 []"
+    },
+    {
+      "check_id": "V19-bank-sqlite-persistent-idempotent-conservation",
+      "ok": true,
+      "detail": "bank.db 付款 3 笔、注资合计 26、出款合计 19、余额 7；异常 []"
+    },
+    {
+      "check_id": "V20-settlement-acceptance-order-and-audit",
+      "ok": true,
+      "detail": "受理序号 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] 全局唯一；付款受理审计 3 条、退款登记审计 1 条、抵扣配对审计 4 条、银行结果审计 3 条"
+    }
+  ],
+  "transcript": [
+    "[t=  0] ======================================================================",
+    "[t=  0] 剧本7 工坊货款结算：真实寄出包裹 → 原锁定价收入 → FIFO 抵扣/付款/银行到账",
+    "[t=  0] 邮政模拟确认实际寄出：parcel-app-s7-r1-blue（蓝）",
+    "[t=  0] 邮政模拟确认实际寄出：parcel-app-s7-r1-white（白）",
+    "[t=  1] 结算收入入账：新增 2 笔 11 元，跳过已入账 0 笔",
+    "[t=  3] 邮政模拟确认实际寄出：parcel-app-s7-r2-blue（蓝）",
+    "[t=  3] 邮政模拟确认实际寄出：parcel-app-s7-r2-white（白）",
+    "[t=  4] 结算收入入账：新增 2 笔 11 元，跳过已入账 2 笔",
+    "[t=  4] 银行接收端进程重启：同一 bank.db 重新打开，付款编号与最终出款保留",
+    "[t=  4] 货款结算服务已用同一状态目录重启：收入/退款/付款安排与抵扣台账重建",
+    "[t=  4] 注入旧回复重放：bank_query_reply 原信封 msg-000026 → settlement （重放副本 msg-000027）",
+    "[t=  4] 甲蓝改价 10→8（晚于 R1/R2 锁定；原收入 10 元不改写）",
+    "[t=  4] 邮政模拟确认实际寄出：parcel-app-s7-r3-blue（蓝）",
+    "[t=  4] 邮政模拟确认实际寄出：parcel-app-s7-r3-white（白）",
+    "[t=  5] 结算收入入账：新增 2 笔 9 元，跳过已入账 4 笔",
+    "[t=  6] 结算收入入账：新增 1 笔 1 元，跳过已入账 6 笔",
+    "[t=  6] ==============================================================================",
+    "[t=  6] 工坊货款结算核对总单（受理序号已到 #11）",
+    "[t=  6] 依据：独立寄出端 mail.db 中 status=sent 的包裹原锁定价；银行 bank.db 按付款编号的唯一最终出款。",
+    "[t=  6] ==============================================================================",
+    "[t=  6] ------------------------------------------------------------------------------",
+    "[t=  6] 工坊 丁（ding）货款结算核对单",
+    "[t=  6]   逐包裹收入合计 4 元｜已抵扣退款 0 元｜付款在途 0 元｜实际到账 3 元｜当前可用 1 元",
+    "[t=  6]   退款 0 笔共 0 元：已收回 0，尚未收回 0 元；付款 1 笔（在途 0），已结清到账合计 3 元",
+    "[t=  6]   [逐包裹收入与资金状态]（收入=包裹原锁定价，永不改写）",
+    "[t=  6]     · parcel-app-s7-r1-white｜订单 app-s7-r1｜白色(white)｜色片 ding-white-1｜受理序 #2",
+    "[t=  6]         收入 1｜已抵扣 0｜在途 0｜实际到账 1｜可用 0",
+    "[t=  6]         付款分配 → PAY-DING-1：1 元（已结清分配）",
+    "[t=  6]     · parcel-app-s7-r2-white｜订单 app-s7-r2｜白色(white)｜色片 ding-white-2｜受理序 #4",
+    "[t=  6]         收入 1｜已抵扣 0｜在途 0｜实际到账 1｜可用 0",
+    "[t=  6]         付款分配 → PAY-DING-1：1 元（已结清分配）",
+    "[t=  6]     · parcel-app-s7-r3-white｜订单 app-s7-r3｜白色(white)｜色片 ding-white-3｜受理序 #9",
+    "[t=  6]         收入 1｜已抵扣 0｜在途 0｜实际到账 1｜可用 0",
+    "[t=  6]         付款分配 → PAY-DING-1：1 元（已结清分配）",
+    "[t=  6]     · parcel-app-s7-recall-white｜订单 app-s7-recall｜白色(white)｜色片 ding-white-4｜受理序 #10",
+    "[t=  6]         收入 1｜已抵扣 0｜在途 0｜实际到账 0｜可用 1",
+    "[t=  6]   [尚未收回的退款明细]",
+    "[t=  6]     （无未收回退款）",
+    "[t=  6]   [每笔付款：原安排与最终到账分配]",
+    "[t=  6]     ◆ 付款 PAY-DING-1｜指定上限 3 元｜受理固定安排 3 元（受理序 #11）｜状态：已到账结清｜向银行重发 1 次",
+    "[t=  6]         原分配顺序：parcel-app-s7-r1-white=1，parcel-app-s7-r2-white=1，parcel-app-s7-r3-white=1",
+    "[t=  6]         银行最终出款合计 3 元；逐包裹到账：parcel-app-s7-r1-white 安排 1→实际到账 1，parcel-app-s7-r2-white 安排 1→实际到账 1，parcel-app-s7-r3-white 安排 1→实际到账 1",
+    "[t=  6] ------------------------------------------------------------------------------",
+    "[t=  6] 工坊 甲（jia）货款结算核对单",
+    "[t=  6]   逐包裹收入合计 28 元｜已抵扣退款 10 元｜付款在途 0 元｜实际到账 16 元｜当前可用 2 元",
+    "[t=  6]   退款 1 笔共 10 元：已收回 10，尚未收回 0 元；付款 2 笔（在途 0），已结清到账合计 16 元",
+    "[t=  6]   [逐包裹收入与资金状态]（收入=包裹原锁定价，永不改写）",
+    "[t=  6]     · parcel-app-s7-r1-blue｜订单 app-s7-r1｜蓝色(blue)｜色片 jia-blue-1｜受理序 #1",
+    "[t=  6]         收入 10｜已抵扣 1｜在途 0｜实际到账 9｜可用 0",
+    "[t=  6]         抵扣关系 ← 退款 RF-S7-1：1 元（配对 OL-000002，退款受理序 #7 / 收入序 #1）",
+    "[t=  6]         付款分配 → PAY-S7-1：10 元（已结清分配）",
+    "[t=  6]     · parcel-app-s7-r2-blue｜订单 app-s7-r2｜蓝色(blue)｜色片 jia-blue-2｜受理序 #3",
+    "[t=  6]         收入 10｜已抵扣 3｜在途 0｜实际到账 7｜可用 0",
+    "[t=  6]         抵扣关系 ← 退款 RF-S7-1：1 元（配对 OL-000001，退款受理序 #7 / 收入序 #3）",
+    "[t=  6]         抵扣关系 ← 退款 RF-S7-1：2 元（配对 OL-000003，退款受理序 #7 / 收入序 #3）",
+    "[t=  6]         付款分配 → PAY-S7-1：2 元（已结清分配）",
+    "[t=  6]         付款分配 → PAY-S7-2：8 元（已结清分配）",
+    "[t=  6]     · parcel-app-s7-r3-blue｜订单 app-s7-r3｜蓝色(blue)｜色片 jia-blue-3｜受理序 #8",
+    "[t=  6]         收入 8｜已抵扣 6｜在途 0｜实际到账 0｜可用 2",
+    "[t=  6]         抵扣关系 ← 退款 RF-S7-1：6 元（配对 OL-000004，退款受理序 #7 / 收入序 #8）",
+    "[t=  6]   [尚未收回的退款明细]",
+    "[t=  6]     （无未收回退款）",
+    "[t=  6]     已清 RF-S7-1｜原包裹 parcel-app-s7-r2-blue｜登记 10 元（受理序 #7）｜已抵扣收回 10｜尚未收回 0（已全部抵扣）",
+    "[t=  6]         逐笔抵扣 → 包裹 parcel-app-s7-r2-blue：1 元（OL-000001）",
+    "[t=  6]         逐笔抵扣 → 包裹 parcel-app-s7-r1-blue：1 元（OL-000002）",
+    "[t=  6]         逐笔抵扣 → 包裹 parcel-app-s7-r2-blue：2 元（OL-000003）",
+    "[t=  6]         逐笔抵扣 → 包裹 parcel-app-s7-r3-blue：6 元（OL-000004）",
+    "[t=  6]   [每笔付款：原安排与最终到账分配]",
+    "[t=  6]     ◆ 付款 PAY-S7-1｜指定上限 12 元｜受理固定安排 12 元（受理序 #5）｜状态：已到账结清｜向银行重发 1 次",
+    "[t=  6]         原分配顺序：parcel-app-s7-r1-blue=10，parcel-app-s7-r2-blue=2",
+    "[t=  6]         银行最终出款合计 9 元；逐包裹到账：parcel-app-s7-r1-blue 安排 10→实际到账 9，parcel-app-s7-r2-blue 安排 2→实际到账 0",
+    "[t=  6]     ◆ 付款 PAY-S7-2｜指定上限 10 元｜受理固定安排 8 元（受理序 #6）｜状态：已到账结清｜向银行重发 1 次",
+    "[t=  6]         原分配顺序：parcel-app-s7-r2-blue=8",
+    "[t=  6]         银行最终出款合计 7 元；逐包裹到账：parcel-app-s7-r2-blue 安排 8→实际到账 7",
+    "[t=  6] ==============================================================================",
+    "[t=  6] 货款结算结构化演示产物：runs/demo-20261205-003006/workshop_settlement/settlement_report.json"
+  ],
+  "orders": {
+    "app-s7-r1": {
+      "status": "COMPLETED",
+      "conclusion": "completed",
+      "total": 11
+    },
+    "app-s7-r2": {
+      "status": "COMPLETED",
+      "conclusion": "completed",
+      "total": 11
+    },
+    "app-s7-r3": {
+      "status": "COMPLETED",
+      "conclusion": "completed",
+      "total": 9
+    },
+    "app-s7-recall": {
+      "status": "RECALL_INTERCEPTED",
+      "conclusion": "recall_intercepted",
+      "total": 9
+    }
+  }
+}

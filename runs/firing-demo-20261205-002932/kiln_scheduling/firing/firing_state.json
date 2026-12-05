@@ -1,0 +1,1058 @@
+{
+  "horizon": 16,
+  "tick": 9,
+  "seq": 40,
+  "kilns": {
+    "K1": {
+      "kiln_id": "K1",
+      "name": "一号窑",
+      "capacity": 6,
+      "recipes": [
+        "R-LOW"
+      ],
+      "registered_tick": 0
+    },
+    "K2": {
+      "kiln_id": "K2",
+      "name": "二号窑",
+      "capacity": 8,
+      "recipes": [
+        "R-LOW",
+        "R-HIGH"
+      ],
+      "registered_tick": 0
+    },
+    "K3": {
+      "kiln_id": "K3",
+      "name": "三号窑",
+      "capacity": 4,
+      "recipes": [
+        "R-HIGH"
+      ],
+      "registered_tick": 0
+    }
+  },
+  "recipes": {
+    "R-LOW": {
+      "recipe_id": "R-LOW",
+      "duration": 3,
+      "registered_tick": 0
+    },
+    "R-HIGH": {
+      "recipe_id": "R-HIGH",
+      "duration": 5,
+      "registered_tick": 0
+    }
+  },
+  "shutdowns": {
+    "SD-S8-K3-MAIN": {
+      "shutdown_id": "SD-S8-K3-MAIN",
+      "kiln_id": "K3",
+      "start": 1,
+      "end": 4,
+      "registered_tick": 1
+    }
+  },
+  "orders": {
+    "WO-01": {
+      "order_id": "WO-01",
+      "ws_id": "jia",
+      "color": "blue",
+      "workshop_colors": [
+        "blue"
+      ],
+      "recipe_id": "R-LOW",
+      "qty": 2,
+      "earliest": 0,
+      "deadline": 12,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-02": {
+      "order_id": "WO-02",
+      "ws_id": "yi",
+      "color": "white",
+      "workshop_colors": [
+        "white"
+      ],
+      "recipe_id": "R-LOW",
+      "qty": 3,
+      "earliest": 0,
+      "deadline": 10,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-03": {
+      "order_id": "WO-03",
+      "ws_id": "ding",
+      "color": "white",
+      "workshop_colors": [
+        "white"
+      ],
+      "recipe_id": "R-LOW",
+      "qty": 2,
+      "earliest": 0,
+      "deadline": 12,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-04": {
+      "order_id": "WO-04",
+      "ws_id": "bing",
+      "color": "blue",
+      "workshop_colors": [
+        "blue"
+      ],
+      "recipe_id": "R-LOW",
+      "qty": 1,
+      "earliest": 2,
+      "deadline": 14,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-05": {
+      "order_id": "WO-05",
+      "ws_id": "ding",
+      "color": "white",
+      "workshop_colors": [
+        "white"
+      ],
+      "recipe_id": "R-LOW",
+      "qty": 1,
+      "earliest": 0,
+      "deadline": 8,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-06": {
+      "order_id": "WO-06",
+      "ws_id": "jia",
+      "color": "blue",
+      "workshop_colors": [
+        "blue"
+      ],
+      "recipe_id": "R-LOW",
+      "qty": 1,
+      "earliest": 1,
+      "deadline": 15,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-07": {
+      "order_id": "WO-07",
+      "ws_id": "wu",
+      "color": "blue",
+      "workshop_colors": [
+        "blue"
+      ],
+      "recipe_id": "R-HIGH",
+      "qty": 2,
+      "earliest": 0,
+      "deadline": 15,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-08": {
+      "order_id": "WO-08",
+      "ws_id": "bing",
+      "color": "blue",
+      "workshop_colors": [
+        "blue"
+      ],
+      "recipe_id": "R-HIGH",
+      "qty": 1,
+      "earliest": 0,
+      "deadline": 12,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-09": {
+      "order_id": "WO-09",
+      "ws_id": "yi",
+      "color": "white",
+      "workshop_colors": [
+        "white"
+      ],
+      "recipe_id": "R-HIGH",
+      "qty": 1,
+      "earliest": 3,
+      "deadline": 16,
+      "state": "confirmed",
+      "registered_tick": 0
+    },
+    "WO-10": {
+      "order_id": "WO-10",
+      "ws_id": "ding",
+      "color": "white",
+      "workshop_colors": [
+        "white"
+      ],
+      "recipe_id": "R-HIGH",
+      "qty": 2,
+      "earliest": 0,
+      "deadline": 14,
+      "state": "confirmed",
+      "registered_tick": 0
+    }
+  },
+  "loads": {
+    "FIRE-0001": {
+      "instruction_id": "FIRE-0001",
+      "plan_rev": 1,
+      "kiln_id": "K2",
+      "recipe_id": "R-LOW",
+      "duration": 3,
+      "start_tick": 0,
+      "end_tick": 3,
+      "order_ids": [
+        "WO-01",
+        "WO-02",
+        "WO-03",
+        "WO-05"
+      ],
+      "piece_total": 8,
+      "load_key": "K2|0|3|WO-01,WO-02,WO-03,WO-05",
+      "status": "opened",
+      "created_tick": 0,
+      "last_seen_tick": 0,
+      "opened_tick": 0,
+      "actual_start_tick": 0,
+      "actual_end_tick": 3,
+      "open_result": {
+        "ok": true,
+        "instruction_id": "FIRE-0001",
+        "load_id": "FIRE-0001",
+        "kiln_id": "K2",
+        "recipe_id": "R-LOW",
+        "order_ids": [
+          "WO-01",
+          "WO-02",
+          "WO-03",
+          "WO-05"
+        ],
+        "piece_total": 8,
+        "opened_tick": 0,
+        "actual_start_tick": 0,
+        "actual_end_tick": 3,
+        "duration": 3,
+        "duplicate": false
+      },
+      "confirmation": {
+        "confirm_id": "CF-FIRE-0001",
+        "load_id": "FIRE-0001",
+        "instruction_id": "FIRE-0001",
+        "results": {
+          "WO-01": 2,
+          "WO-02": 2,
+          "WO-03": 2,
+          "WO-05": 1
+        },
+        "confirmed_tick": 9,
+        "accepted_seq": 24,
+        "receipts": {
+          "WO-01": {
+            "order_id": "WO-01",
+            "ws_id": "jia",
+            "color": "blue",
+            "qualified": 2,
+            "piece_ids": [
+              "jia-blue-fired-WO-01-1",
+              "jia-blue-fired-WO-01-2"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          },
+          "WO-02": {
+            "order_id": "WO-02",
+            "ws_id": "yi",
+            "color": "white",
+            "qualified": 2,
+            "piece_ids": [
+              "yi-white-fired-WO-02-1",
+              "yi-white-fired-WO-02-2"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          },
+          "WO-03": {
+            "order_id": "WO-03",
+            "ws_id": "ding",
+            "color": "white",
+            "qualified": 2,
+            "piece_ids": [
+              "ding-white-fired-WO-03-1",
+              "ding-white-fired-WO-03-2"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          },
+          "WO-05": {
+            "order_id": "WO-05",
+            "ws_id": "ding",
+            "color": "white",
+            "qualified": 1,
+            "piece_ids": [
+              "ding-white-fired-WO-05-1"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          }
+        }
+      },
+      "superseded_by": null
+    },
+    "FIRE-0002": {
+      "instruction_id": "FIRE-0002",
+      "plan_rev": 1,
+      "kiln_id": "K3",
+      "recipe_id": "R-HIGH",
+      "duration": 5,
+      "start_tick": 0,
+      "end_tick": 5,
+      "order_ids": [
+        "WO-07",
+        "WO-08"
+      ],
+      "piece_total": 3,
+      "load_key": "K3|0|5|WO-07,WO-08",
+      "status": "superseded",
+      "created_tick": 0,
+      "last_seen_tick": 0,
+      "opened_tick": null,
+      "actual_start_tick": null,
+      "actual_end_tick": null,
+      "open_result": null,
+      "confirmation": null,
+      "superseded_by": "FIRE-0005",
+      "superseded_tick": 1
+    },
+    "FIRE-0003": {
+      "instruction_id": "FIRE-0003",
+      "plan_rev": 2,
+      "kiln_id": "K1",
+      "recipe_id": "R-LOW",
+      "duration": 3,
+      "start_tick": 2,
+      "end_tick": 5,
+      "order_ids": [
+        "WO-04",
+        "WO-06"
+      ],
+      "piece_total": 2,
+      "load_key": "K1|2|3|WO-04,WO-06",
+      "status": "opened",
+      "created_tick": 0,
+      "last_seen_tick": 1,
+      "opened_tick": 2,
+      "actual_start_tick": 2,
+      "actual_end_tick": 5,
+      "open_result": {
+        "ok": true,
+        "instruction_id": "FIRE-0003",
+        "load_id": "FIRE-0003",
+        "kiln_id": "K1",
+        "recipe_id": "R-LOW",
+        "order_ids": [
+          "WO-04",
+          "WO-06"
+        ],
+        "piece_total": 2,
+        "opened_tick": 2,
+        "actual_start_tick": 2,
+        "actual_end_tick": 5,
+        "duration": 3,
+        "duplicate": false
+      },
+      "confirmation": {
+        "confirm_id": "CF-FIRE-0003",
+        "load_id": "FIRE-0003",
+        "instruction_id": "FIRE-0003",
+        "results": {
+          "WO-04": 0,
+          "WO-06": 1
+        },
+        "confirmed_tick": 9,
+        "accepted_seq": 30,
+        "receipts": {
+          "WO-04": {
+            "order_id": "WO-04",
+            "ws_id": "bing",
+            "color": "blue",
+            "qualified": 0,
+            "piece_ids": [],
+            "duplicate": false,
+            "received_tick": 9,
+            "note": "zero_qualified_no_inbound"
+          },
+          "WO-06": {
+            "order_id": "WO-06",
+            "ws_id": "jia",
+            "color": "blue",
+            "qualified": 1,
+            "piece_ids": [
+              "jia-blue-fired-WO-06-1"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          }
+        }
+      },
+      "superseded_by": null
+    },
+    "FIRE-0004": {
+      "instruction_id": "FIRE-0004",
+      "plan_rev": 1,
+      "kiln_id": "K2",
+      "recipe_id": "R-HIGH",
+      "duration": 5,
+      "start_tick": 3,
+      "end_tick": 8,
+      "order_ids": [
+        "WO-09",
+        "WO-10"
+      ],
+      "piece_total": 3,
+      "load_key": "K2|3|5|WO-09,WO-10",
+      "status": "superseded",
+      "created_tick": 0,
+      "last_seen_tick": 0,
+      "opened_tick": null,
+      "actual_start_tick": null,
+      "actual_end_tick": null,
+      "open_result": null,
+      "confirmation": null,
+      "superseded_by": "FIRE-0005",
+      "superseded_tick": 1
+    },
+    "FIRE-0005": {
+      "instruction_id": "FIRE-0005",
+      "plan_rev": 2,
+      "kiln_id": "K2",
+      "recipe_id": "R-HIGH",
+      "duration": 5,
+      "start_tick": 3,
+      "end_tick": 8,
+      "order_ids": [
+        "WO-07",
+        "WO-08",
+        "WO-09",
+        "WO-10"
+      ],
+      "piece_total": 6,
+      "load_key": "K2|3|5|WO-07,WO-08,WO-09,WO-10",
+      "status": "opened",
+      "created_tick": 1,
+      "last_seen_tick": 1,
+      "opened_tick": 3,
+      "actual_start_tick": 3,
+      "actual_end_tick": 8,
+      "open_result": {
+        "ok": true,
+        "instruction_id": "FIRE-0005",
+        "load_id": "FIRE-0005",
+        "kiln_id": "K2",
+        "recipe_id": "R-HIGH",
+        "order_ids": [
+          "WO-07",
+          "WO-08",
+          "WO-09",
+          "WO-10"
+        ],
+        "piece_total": 6,
+        "opened_tick": 3,
+        "actual_start_tick": 3,
+        "actual_end_tick": 8,
+        "duration": 5,
+        "duplicate": false
+      },
+      "confirmation": {
+        "confirm_id": "CF-FIRE-0005",
+        "load_id": "FIRE-0005",
+        "instruction_id": "FIRE-0005",
+        "results": {
+          "WO-07": 2,
+          "WO-08": 1,
+          "WO-09": 1,
+          "WO-10": 2
+        },
+        "confirmed_tick": 9,
+        "accepted_seq": 34,
+        "receipts": {
+          "WO-07": {
+            "order_id": "WO-07",
+            "ws_id": "wu",
+            "color": "blue",
+            "qualified": 2,
+            "piece_ids": [
+              "wu-blue-fired-WO-07-1",
+              "wu-blue-fired-WO-07-2"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          },
+          "WO-08": {
+            "order_id": "WO-08",
+            "ws_id": "bing",
+            "color": "blue",
+            "qualified": 1,
+            "piece_ids": [
+              "bing-blue-fired-WO-08-1"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          },
+          "WO-09": {
+            "order_id": "WO-09",
+            "ws_id": "yi",
+            "color": "white",
+            "qualified": 1,
+            "piece_ids": [
+              "yi-white-fired-WO-09-1"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          },
+          "WO-10": {
+            "order_id": "WO-10",
+            "ws_id": "ding",
+            "color": "white",
+            "qualified": 2,
+            "piece_ids": [
+              "ding-white-fired-WO-10-1",
+              "ding-white-fired-WO-10-2"
+            ],
+            "duplicate": false,
+            "received_tick": 9
+          }
+        }
+      },
+      "superseded_by": null
+    }
+  },
+  "instructions_seq": 5,
+  "shutdown_seq": 0,
+  "plan_rev": 2,
+  "current_plan": {
+    "rev": 2,
+    "tick": 1,
+    "reason": "k3_shutdown_replan",
+    "objective": {
+      "pieces": 8,
+      "completion_sum": 42
+    },
+    "lex_sequence": [
+      [
+        2,
+        "K1",
+        [
+          "WO-04",
+          "WO-06"
+        ]
+      ],
+      [
+        3,
+        "K2",
+        [
+          "WO-07",
+          "WO-08",
+          "WO-09",
+          "WO-10"
+        ]
+      ]
+    ],
+    "load_keys": [
+      "K2|3|5|WO-07,WO-08,WO-09,WO-10",
+      "K1|2|3|WO-04,WO-06"
+    ],
+    "instruction_ids": [
+      "FIRE-0003",
+      "FIRE-0005"
+    ],
+    "loads": [
+      {
+        "kiln_id": "K1",
+        "recipe_id": "R-LOW",
+        "start": 2,
+        "end": 5,
+        "duration": 3,
+        "order_ids": [
+          "WO-04",
+          "WO-06"
+        ],
+        "qty": 2,
+        "completion": 5,
+        "load_key": "K1|2|3|WO-04,WO-06"
+      },
+      {
+        "kiln_id": "K2",
+        "recipe_id": "R-HIGH",
+        "start": 3,
+        "end": 8,
+        "duration": 5,
+        "order_ids": [
+          "WO-07",
+          "WO-08",
+          "WO-09",
+          "WO-10"
+        ],
+        "qty": 6,
+        "completion": 8,
+        "load_key": "K2|3|5|WO-07,WO-08,WO-09,WO-10"
+      }
+    ],
+    "unscheduled": [],
+    "superseded": [
+      {
+        "instruction_id": "FIRE-0002",
+        "kiln_id": "K3",
+        "start_tick": 0,
+        "order_ids": [
+          "WO-07",
+          "WO-08"
+        ],
+        "superseded_by": "FIRE-0005"
+      },
+      {
+        "instruction_id": "FIRE-0004",
+        "kiln_id": "K2",
+        "start_tick": 3,
+        "order_ids": [
+          "WO-09",
+          "WO-10"
+        ],
+        "superseded_by": "FIRE-0005"
+      }
+    ],
+    "recompute_input": {
+      "horizon": 16,
+      "kilns": {
+        "K1": {
+          "kiln_id": "K1",
+          "name": "一号窑",
+          "capacity": 6,
+          "recipes": [
+            "R-LOW"
+          ],
+          "registered_tick": 0
+        },
+        "K2": {
+          "kiln_id": "K2",
+          "name": "二号窑",
+          "capacity": 8,
+          "recipes": [
+            "R-LOW",
+            "R-HIGH"
+          ],
+          "registered_tick": 0
+        },
+        "K3": {
+          "kiln_id": "K3",
+          "name": "三号窑",
+          "capacity": 4,
+          "recipes": [
+            "R-HIGH"
+          ],
+          "registered_tick": 0
+        }
+      },
+      "recipes": {
+        "R-LOW": {
+          "recipe_id": "R-LOW",
+          "duration": 3,
+          "registered_tick": 0
+        },
+        "R-HIGH": {
+          "recipe_id": "R-HIGH",
+          "duration": 5,
+          "registered_tick": 0
+        }
+      },
+      "shutdowns": [
+        {
+          "shutdown_id": "SD-S8-K3-MAIN",
+          "kiln_id": "K3",
+          "start": 1,
+          "end": 4,
+          "registered_tick": 1
+        }
+      ],
+      "fixed_loads": [
+        {
+          "kiln_id": "K2",
+          "recipe_id": "R-LOW",
+          "start": 0,
+          "duration": 3,
+          "order_ids": [
+            "WO-01",
+            "WO-02",
+            "WO-03",
+            "WO-05"
+          ],
+          "qty": 8
+        }
+      ],
+      "orders": [
+        {
+          "order_id": "WO-04",
+          "ws_id": "bing",
+          "color": "blue",
+          "workshop_colors": [
+            "blue"
+          ],
+          "recipe_id": "R-LOW",
+          "qty": 1,
+          "earliest": 2,
+          "deadline": 14,
+          "state": "scheduled",
+          "registered_tick": 0
+        },
+        {
+          "order_id": "WO-06",
+          "ws_id": "jia",
+          "color": "blue",
+          "workshop_colors": [
+            "blue"
+          ],
+          "recipe_id": "R-LOW",
+          "qty": 1,
+          "earliest": 1,
+          "deadline": 15,
+          "state": "scheduled",
+          "registered_tick": 0
+        },
+        {
+          "order_id": "WO-07",
+          "ws_id": "wu",
+          "color": "blue",
+          "workshop_colors": [
+            "blue"
+          ],
+          "recipe_id": "R-HIGH",
+          "qty": 2,
+          "earliest": 0,
+          "deadline": 15,
+          "state": "scheduled",
+          "registered_tick": 0
+        },
+        {
+          "order_id": "WO-08",
+          "ws_id": "bing",
+          "color": "blue",
+          "workshop_colors": [
+            "blue"
+          ],
+          "recipe_id": "R-HIGH",
+          "qty": 1,
+          "earliest": 0,
+          "deadline": 12,
+          "state": "scheduled",
+          "registered_tick": 0
+        },
+        {
+          "order_id": "WO-09",
+          "ws_id": "yi",
+          "color": "white",
+          "workshop_colors": [
+            "white"
+          ],
+          "recipe_id": "R-HIGH",
+          "qty": 1,
+          "earliest": 3,
+          "deadline": 16,
+          "state": "scheduled",
+          "registered_tick": 0
+        },
+        {
+          "order_id": "WO-10",
+          "ws_id": "ding",
+          "color": "white",
+          "workshop_colors": [
+            "white"
+          ],
+          "recipe_id": "R-HIGH",
+          "qty": 2,
+          "earliest": 0,
+          "deadline": 14,
+          "state": "scheduled",
+          "registered_tick": 0
+        }
+      ],
+      "now": 1
+    }
+  },
+  "confirmations": {
+    "FIRE-0001": {
+      "confirm_id": "CF-FIRE-0001",
+      "load_id": "FIRE-0001",
+      "instruction_id": "FIRE-0001",
+      "results": {
+        "WO-01": 2,
+        "WO-02": 2,
+        "WO-03": 2,
+        "WO-05": 1
+      },
+      "confirmed_tick": 9,
+      "accepted_seq": 24,
+      "receipts": {
+        "WO-01": {
+          "order_id": "WO-01",
+          "ws_id": "jia",
+          "color": "blue",
+          "qualified": 2,
+          "piece_ids": [
+            "jia-blue-fired-WO-01-1",
+            "jia-blue-fired-WO-01-2"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        },
+        "WO-02": {
+          "order_id": "WO-02",
+          "ws_id": "yi",
+          "color": "white",
+          "qualified": 2,
+          "piece_ids": [
+            "yi-white-fired-WO-02-1",
+            "yi-white-fired-WO-02-2"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        },
+        "WO-03": {
+          "order_id": "WO-03",
+          "ws_id": "ding",
+          "color": "white",
+          "qualified": 2,
+          "piece_ids": [
+            "ding-white-fired-WO-03-1",
+            "ding-white-fired-WO-03-2"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        },
+        "WO-05": {
+          "order_id": "WO-05",
+          "ws_id": "ding",
+          "color": "white",
+          "qualified": 1,
+          "piece_ids": [
+            "ding-white-fired-WO-05-1"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        }
+      }
+    },
+    "FIRE-0003": {
+      "confirm_id": "CF-FIRE-0003",
+      "load_id": "FIRE-0003",
+      "instruction_id": "FIRE-0003",
+      "results": {
+        "WO-04": 0,
+        "WO-06": 1
+      },
+      "confirmed_tick": 9,
+      "accepted_seq": 30,
+      "receipts": {
+        "WO-04": {
+          "order_id": "WO-04",
+          "ws_id": "bing",
+          "color": "blue",
+          "qualified": 0,
+          "piece_ids": [],
+          "duplicate": false,
+          "received_tick": 9,
+          "note": "zero_qualified_no_inbound"
+        },
+        "WO-06": {
+          "order_id": "WO-06",
+          "ws_id": "jia",
+          "color": "blue",
+          "qualified": 1,
+          "piece_ids": [
+            "jia-blue-fired-WO-06-1"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        }
+      }
+    },
+    "FIRE-0005": {
+      "confirm_id": "CF-FIRE-0005",
+      "load_id": "FIRE-0005",
+      "instruction_id": "FIRE-0005",
+      "results": {
+        "WO-07": 2,
+        "WO-08": 1,
+        "WO-09": 1,
+        "WO-10": 2
+      },
+      "confirmed_tick": 9,
+      "accepted_seq": 34,
+      "receipts": {
+        "WO-07": {
+          "order_id": "WO-07",
+          "ws_id": "wu",
+          "color": "blue",
+          "qualified": 2,
+          "piece_ids": [
+            "wu-blue-fired-WO-07-1",
+            "wu-blue-fired-WO-07-2"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        },
+        "WO-08": {
+          "order_id": "WO-08",
+          "ws_id": "bing",
+          "color": "blue",
+          "qualified": 1,
+          "piece_ids": [
+            "bing-blue-fired-WO-08-1"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        },
+        "WO-09": {
+          "order_id": "WO-09",
+          "ws_id": "yi",
+          "color": "white",
+          "qualified": 1,
+          "piece_ids": [
+            "yi-white-fired-WO-09-1"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        },
+        "WO-10": {
+          "order_id": "WO-10",
+          "ws_id": "ding",
+          "color": "white",
+          "qualified": 2,
+          "piece_ids": [
+            "ding-white-fired-WO-10-1",
+            "ding-white-fired-WO-10-2"
+          ],
+          "duplicate": false,
+          "received_tick": 9
+        }
+      }
+    }
+  },
+  "inventory_receipts": {
+    "WO-01": {
+      "order_id": "WO-01",
+      "ws_id": "jia",
+      "color": "blue",
+      "qualified": 2,
+      "piece_ids": [
+        "jia-blue-fired-WO-01-1",
+        "jia-blue-fired-WO-01-2"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    },
+    "WO-02": {
+      "order_id": "WO-02",
+      "ws_id": "yi",
+      "color": "white",
+      "qualified": 2,
+      "piece_ids": [
+        "yi-white-fired-WO-02-1",
+        "yi-white-fired-WO-02-2"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    },
+    "WO-03": {
+      "order_id": "WO-03",
+      "ws_id": "ding",
+      "color": "white",
+      "qualified": 2,
+      "piece_ids": [
+        "ding-white-fired-WO-03-1",
+        "ding-white-fired-WO-03-2"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    },
+    "WO-05": {
+      "order_id": "WO-05",
+      "ws_id": "ding",
+      "color": "white",
+      "qualified": 1,
+      "piece_ids": [
+        "ding-white-fired-WO-05-1"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    },
+    "WO-04": {
+      "order_id": "WO-04",
+      "ws_id": "bing",
+      "color": "blue",
+      "qualified": 0,
+      "piece_ids": [],
+      "duplicate": false,
+      "received_tick": 9,
+      "note": "zero_qualified_no_inbound"
+    },
+    "WO-06": {
+      "order_id": "WO-06",
+      "ws_id": "jia",
+      "color": "blue",
+      "qualified": 1,
+      "piece_ids": [
+        "jia-blue-fired-WO-06-1"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    },
+    "WO-07": {
+      "order_id": "WO-07",
+      "ws_id": "wu",
+      "color": "blue",
+      "qualified": 2,
+      "piece_ids": [
+        "wu-blue-fired-WO-07-1",
+        "wu-blue-fired-WO-07-2"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    },
+    "WO-08": {
+      "order_id": "WO-08",
+      "ws_id": "bing",
+      "color": "blue",
+      "qualified": 1,
+      "piece_ids": [
+        "bing-blue-fired-WO-08-1"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    },
+    "WO-09": {
+      "order_id": "WO-09",
+      "ws_id": "yi",
+      "color": "white",
+      "qualified": 1,
+      "piece_ids": [
+        "yi-white-fired-WO-09-1"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    },
+    "WO-10": {
+      "order_id": "WO-10",
+      "ws_id": "ding",
+      "color": "white",
+      "qualified": 2,
+      "piece_ids": [
+        "ding-white-fired-WO-10-1",
+        "ding-white-fired-WO-10-2"
+      ],
+      "duplicate": false,
+      "received_tick": 9
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "ws_id": "ding",
+  "name": "丁",
+  "price_seq": 0,
+  "quote_seq": 3,
+  "hold_seq": 0,
+  "color_cards": {
+    "white": {
+      "price": 2,
+      "min_qty": 1,
+      "pieces": [
+        {
+          "piece_id": "ding-white-1",
+          "color": "white",
+          "status": "sold_local",
+          "hold_id": null
+        }
+      ]
+    }
+  },
+  "holds": {},
+  "idem_index": {},
+  "quotes": [
+    {
+      "quote_id": "q-ding-white-1",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 1,
+      "round_id": "app-trap-1-r1",
+      "order_id": "app-trap-1",
+      "tick": 0
+    },
+    {
+      "quote_id": "q-ding-white-2",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 0,
+      "round_id": "app-trap-1-r2",
+      "order_id": "app-trap-1",
+      "tick": 3
+    },
+    {
+      "quote_id": "q-ding-white-3",
+      "ws_addr": "ws_ding",
+      "ws_id": "ding",
+      "name": "丁",
+      "color": "white",
+      "price": 2,
+      "min_qty": 1,
+      "qty": 1,
+      "available": 0,
+      "round_id": "app-real-ok-r1",
+      "order_id": "app-real-ok",
+      "tick": 3
+    }
+  ],
+  "price_log": [
+    {
+      "tick": 0,
+      "color": "white",
+      "old": null,
+      "new": 2,
+      "source": "setup"
+    }
+  ]
+}
